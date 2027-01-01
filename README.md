@@ -1,6 +1,10 @@
 # nl-gupz-fhir-engine
 
+[**Open the Live Interactive Playground →**](https://chriskaamugaldo.github.io/nl-gupz-fhir-engine/)
+
 Turn Dutch paramedical notes into structured HASP-Paramedicus and FHIR R4-style Verwijsbericht/Eindrapportage bundles, with Nictiz profile metadata and a tamper-evident audit trail. This runnable reference implementation uses synthetic data only; validate mappings against your implementation agreements and the current Nictiz packages before production use.
+
+The playground is a client-side demo in `docs/index.html`. The Pages site currently publishes from the repository root; `index.html` forwards visitors to the playground under `docs/`. To serve the playground directly at the site root instead, set **Settings → Pages → Build and deployment → Deploy from a branch → `main` / `/docs`**. The browser only runs the documented demo checks and never sends patient data to a service.
 
 ## Run in under a minute
 
