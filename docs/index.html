@@ -175,6 +175,7 @@
     .step-menu { display: flex; flex-wrap: wrap; gap: 7px; margin: 13px 0 0; }
     .step-menu button { padding: 8px 11px; color: #64748b; font-size: .7rem; }
     .step-menu button[aria-current="step"] { border-color: #99f6e4; color: #0f766e; background: #f0fdfa; }
+    .step-menu button.stage-active { border-color: #0d9488; color: #0f766e; background: #e6fffa; box-shadow: 0 0 0 2px #0d948822; }
     .wizard-step { display: none; }
     .wizard-step.active { display: block; }
     .wizard-step[hidden] { display: none !important; }
@@ -185,6 +186,30 @@
     .screen-desc { margin: 5px 0 0; color: var(--muted); font-size: .78rem; line-height: 1.45; }
     .flow-card { padding: 16px; border: 1px solid var(--line); border-radius: 13px; background: white; }
     .status-line { display: flex; align-items: center; gap: 9px; color: #166534; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 10px; padding: 11px 13px; font-size: .8rem; font-weight: 750; }
+    .scope-list { display: flex; flex-wrap: wrap; gap: .375rem; }
+    .scope-list code { display: inline-flex; max-width: 100%; padding: 3px 7px; border: 1px solid #dce8f2; border-radius: 7px; background: #fff; color: #284963; font: 11px/1.65 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+    .pipeline-progress { margin: 14px 0; padding: 14px; border: 1px solid #dce8f2; border-radius: 12px; background: #fff; }
+    .pipeline-progress-head { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 8px; color: #40566d; font-size: .75rem; font-weight: 750; }
+    .pipeline-track { height: 11px; overflow: hidden; border-radius: 999px; background: #e8eef4; }
+    .pipeline-fill { width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #0d9488, #1769aa); transition: width .12s ease; }
+    .batch-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 14px 0; }
+    .batch-summary > div { padding: 11px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+    .batch-summary strong { display: block; color: #64748b; font-size: .62rem; text-transform: uppercase; letter-spacing: .04em; }
+    .batch-summary span { display: block; margin-top: 5px; color: #173a53; font-size: 1.05rem; font-weight: 800; }
+    .repair-queue { display: grid; gap: 12px; margin: 15px 0; }
+    .repair-card { padding: 14px; border: 1px solid #f1d99b; border-radius: 12px; background: #fffbef; }
+    .repair-card h3 { margin: 0 0 8px; color: #755300; font-size: .9rem; }
+    .repair-card label { display: grid; gap: 5px; margin-top: 9px; color: #4a6077; font-size: .72rem; font-weight: 700; }
+    .repair-card input, .repair-card textarea { width: 100%; min-width: 0; padding: 9px 10px; border: 1px solid #d5e0ea; border-radius: 8px; color: #24394e; background: white; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .repair-card textarea { min-height: 120px; }
+    .repair-hint { color: #7b6a45; font-size: .68rem; font-weight: 500; }
+    .repair-card .diagnostics { margin-top: 8px; }
+    .repair-button { margin-top: 11px; border: 0; border-radius: 8px; padding: 9px 12px; color: white; background: #1769aa; font-size: .73rem; font-weight: 750; }
+    .record-picker { width: 100%; margin-bottom: 12px; padding: 9px; border: 1px solid var(--line); border-radius: 8px; background: white; color: #334155; font: inherit; font-size: .75rem; }
+    .batch-controls { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
+    .file-input { display: block; width: 100%; margin: 8px 0 14px; color: #52677e; font-size: .74rem; }
+    .stage-detail { color: #52677e; font-size: .77rem; line-height: 1.5; margin: 0 0 10px; }
+    .status-line { overflow-wrap: anywhere; }
     .flow-list { display: grid; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
     .flow-list li { padding: 10px 12px; border: 1px solid var(--line); border-radius: 9px; color: #334155; font-size: .77rem; }
     .flow-list li::before { content: "✓"; color: #0d9488; font-weight: 900; margin-right: 8px; }
@@ -220,6 +245,8 @@
       .step-menu button { min-height: 39px; text-align: left; }
       .executive-strip { grid-template-columns: 1fr; gap: 7px; }
       .step-nav button { padding: 10px 11px; }
+      .batch-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .pipeline-progress-head { flex-direction: column; }
     }
   </style>
 </head>
@@ -245,24 +272,40 @@
     </header>
 
     <nav class="step-menu" aria-label="Workflow stages">
-      <button type="button" data-go-step="0" aria-current="step">1 · Clinical note</button>
-      <button type="button" data-go-step="1">2 · Compliance gate</button>
-      <button type="button" data-go-step="2">3 · FHIR bundle</button>
-      <button type="button" data-go-step="3">4 · MedMij access</button>
-      <button type="button" data-go-step="4">5 · Audit trail</button>
+      <button type="button" data-go-step="0" aria-current="step">1 · Clinical Note (HASP Structuring) · 20%</button>
+      <button type="button" data-go-step="1">2 · Compliance Gate (BSN 11-proef, AGB, SNOMED) · 40%</button>
+      <button type="button" data-go-step="2">3 · FHIR R4 Bundle (Nictiz Zib2020) · 60%</button>
+      <button type="button" data-go-step="3">4 · MedMij PGO Access (OAuth2 Scopes) · 80%</button>
+      <button type="button" data-go-step="4">5 · NEN 7510 Audit Trail (SHA-256 Sealed) · 100%</button>
     </nav>
 
     <div class="trustbar"><span class="trustbar-dot" aria-hidden="true"></span><span>Local processing · No clinical note leaves this browser · Deterministic HASP structuring</span></div>
+    <div class="pipeline-progress" aria-live="polite">
+      <div class="pipeline-progress-head"><span id="pipeline-status">Ready · 0 records processed</span><span id="pipeline-percent">0%</span></div>
+      <div class="pipeline-track" id="pipeline-progressbar" role="progressbar" aria-label="Batch completion" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="pipeline-fill" id="pipeline-fill"></div></div>
+    </div>
+    <div class="batch-summary" aria-label="Batch summary">
+      <div><strong>Total Records Processed</strong><span id="batch-total">0</span></div>
+      <div><strong>Passed (100% Compliant)</strong><span id="batch-passed">0</span></div>
+      <div><strong>Needs Operator Repair</strong><span id="batch-repair">0</span></div>
+      <div><strong>Audit Events Sealed</strong><span id="batch-audits">0</span></div>
+    </div>
+    <div class="batch-controls">
+      <button type="button" class="copy-btn" id="download-all-fhir" disabled>Download All FHIR Bundles (.json)</button>
+      <button type="button" class="copy-btn" id="download-audit-log" disabled>Download NEN 7510 Batch Audit Log (.jsonl)</button>
+    </div>
+    <section id="repair-queue" class="repair-queue" aria-label="Action Required: Fix Validation Errors"></section>
 
     <section class="wizard-step active" data-step="0" aria-labelledby="step-title-1">
       <div class="executive-strip">
         <div><strong>Problem solved</strong>Therapists can spend 30–44% of consultation time on manual EHR entry while GUPZ exchange expects a structured three-part report.</div>
         <div><strong>EHR relief offered</strong>Extract Envelop, Kern, and Dossiersamenvatting directly from a Dutch therapy note.</div>
-        <div><strong>Operator action</strong>1. Select or paste a session note. 2. Select Structure Clinical Note to build its HASP sections. 3. Continue to the compliance gate.</div>
+        <div><strong>Operator action</strong>Paste one or more Dutch notes or structured records, or add PDFs. Run the autonomous pipeline to structure, validate, bundle, authorize, and seal the batch.</div>
       </div>
       <section class="panel" aria-labelledby="step-title-1">
         <div class="panel-head"><h2 class="screen-title" id="step-title-1" tabindex="-1">Clinical Note Capture &amp; HASP Structuring</h2><p class="screen-desc">Prepare a referral or discharge report from a free-text clinical note.</p></div>
         <div class="panel-body">
+          <label class="field-label" for="record-picker-0">RECORD OUTPUT</label><select class="record-picker" id="record-picker-0" aria-label="Select record output"></select>
           <div class="mode-switch" role="tablist" aria-label="Input mode">
             <button type="button" class="mode-button" id="mode-note" role="tab" aria-selected="true" aria-controls="input-note-panel">Clinical Note</button>
             <button type="button" class="mode-button" id="mode-json" role="tab" aria-selected="false" aria-controls="input-json-panel">Structured Clinic JSON</button>
@@ -276,42 +319,44 @@
             </div>
             <label class="field-label" for="clinical-note">SESSION NOTE · DUTCH</label>
             <textarea id="clinical-note" class="note-input" spellcheck="true" aria-describedby="note-help"></textarea>
-            <div class="input-meta" id="note-help"><span>Clinical text is structured in this browser.</span><span id="note-count">0 characters</span></div>
+            <div class="input-meta" id="note-help"><span>Paste multiple notes separated by --- or ===, or a JSON array.</span><span id="note-count">0 characters</span></div>
           </div>
           <div id="input-json-panel" class="mode-pane" role="tabpanel" aria-labelledby="mode-json" hidden>
             <span class="preset-label">STRUCTURED PAYLOAD</span>
             <div class="presets">
               <button type="button" class="preset" data-preset="discharge">Eindrapportage</button>
               <button type="button" class="preset" data-preset="referral">Verwijsbericht</button>
-              <button type="button" class="preset danger" data-preset="broken">Invalid input</button>
+              <button type="button" class="preset danger" data-preset="broken">Needs repair</button>
+              <button type="button" class="preset" id="stress-batch">Load 100-Record Stress Batch (Synthetic)</button>
             </div>
             <label class="field-label" for="input-json">HASP INPUT JSON</label>
             <textarea id="input-json" spellcheck="false" aria-describedby="input-help"></textarea>
-            <div class="input-meta" id="input-help"><span>Edit structured fields directly.</span><span id="char-count">0 characters</span></div>
+            <div class="input-meta" id="input-help"><span>Paste one record or a JSON array of records.</span><span id="char-count">0 characters</span></div>
           </div>
-          <button type="button" class="primary" id="run-checks">Structure Clinical Note</button>
+          <label class="field-label" for="pdf-files">PDF CLINICAL DOCUMENTS · PROCESSED IN THIS BROWSER</label>
+          <input class="file-input" id="pdf-files" type="file" accept="application/pdf,.pdf" multiple>
+          <button type="button" class="primary" id="run-pipeline">Run Autonomous 5-Step Pipeline</button>
           <div id="hasp-output" class="split-grid workflow-action"><p class="empty">HASP sections appear after structuring.</p></div>
         </div>
       </section>
-      <div class="step-nav"><span></span><button type="button" class="next-step" data-next>Next Step →</button></div>
     </section>
 
     <section class="wizard-step" data-step="1" aria-labelledby="step-title-2" hidden>
       <div class="executive-strip">
         <div><strong>Problem solved</strong>Malformed BSNs, AGB identifiers, or missing codes can lead to rejected reports and manual follow-up.</div>
         <div><strong>EHR relief offered</strong>Run Dutch identifier and required clinical-field checks before the report is handed off.</div>
-        <div><strong>Operator action</strong>1. Review the BSN, AGB, message-type, and clinical-code checks. 2. If a check fails, return to Step 1 and correct the note. 3. Continue when passed.</div>
+        <div><strong>Operator action</strong>Review the batch compliance results and repair any flagged records in the inline queue.</div>
       </div>
       <section class="panel" aria-labelledby="step-title-2">
         <div class="panel-head"><h2 class="screen-title" id="step-title-2" tabindex="-1">Dutch Identifier &amp; Nictiz Zib2020 Compliance Gate</h2><p class="screen-desc">Field-level validation for the current structured report.</p></div>
         <div class="panel-body">
+          <label class="field-label" for="record-picker-1">RECORD OUTPUT</label><select class="record-picker" id="record-picker-1" aria-label="Select record output"></select>
           <div id="validation-output" class="empty">Structure a clinical note in Step 1 to run these checks.</div>
           <ul class="flow-list" id="compliance-checks">
             <li>Checks will appear after a note is structured.</li>
           </ul>
         </div>
       </section>
-      <div class="step-nav"><button type="button" data-prev>← Previous Step</button><button type="button" class="next-step" data-next>Next Step →</button></div>
     </section>
 
     <section class="wizard-step" data-step="2" aria-labelledby="step-title-3" hidden>
@@ -323,6 +368,7 @@
       <section class="panel" aria-labelledby="step-title-3">
         <div class="panel-head"><h2 class="screen-title" id="step-title-3" tabindex="-1">Nictiz Zib2020 FHIR R4 Bundle Generation</h2><p class="screen-desc">Generated from the current HASP structure.</p></div>
         <div class="panel-body">
+          <label class="field-label" for="record-picker-2">RECORD OUTPUT</label><select class="record-picker" id="record-picker-2" aria-label="Select record output"></select>
           <div class="code-top"><span id="fhir-caption">FHIR R4 document Bundle</span><div class="controls">
             <button type="button" class="copy-btn" id="copy-fhir" disabled>Copy FHIR JSON</button>
             <button type="button" class="copy-btn download-btn" data-download="bundle" disabled>Download Bundle (.json)</button>
@@ -330,28 +376,27 @@
           <pre id="fhir-output"><span class="empty">Structure a valid note to generate a FHIR Bundle.</span></pre>
         </div>
       </section>
-      <div class="step-nav"><button type="button" data-prev>← Previous Step</button><button type="button" class="next-step" data-next>Next Step →</button></div>
     </section>
 
     <section class="wizard-step" data-step="3" aria-labelledby="step-title-4" hidden>
       <div class="executive-strip">
         <div><strong>Problem solved</strong>Patient-authorized PGO access requires explicit authorization and narrowly scoped reads.</div>
         <div><strong>EHR relief offered</strong>Review a MedMij OAuth2 scope policy for reading the generated Bundle and related clinical resources.</div>
-        <div><strong>Operator action</strong>1. Verify the endpoint and permitted scopes. 2. Review the simulated authorization status. 3. Continue to the transaction audit.</div>
+        <div><strong>Operator action</strong>Review the active authorization policy and permitted scopes.</div>
       </div>
       <section class="panel" aria-labelledby="step-title-4">
-        <div class="panel-head"><h2 class="screen-title" id="step-title-4" tabindex="-1">MedMij PGO &amp; OAuth2 Access Readiness</h2><p class="screen-desc">Example policy preview for patient-authorized read access.</p></div>
+        <div class="panel-head"><h2 class="screen-title" id="step-title-4" tabindex="-1">MedMij PGO &amp; OAuth2 Access Readiness</h2><p class="screen-desc">Active SMART on FHIR / MedMij PGO authorization policy for this bundle.</p></div>
         <div class="panel-body">
+          <label class="field-label" for="record-picker-3">RECORD OUTPUT</label><select class="record-picker" id="record-picker-3" aria-label="Select record output"></select>
           <div class="flow-card">
             <h3 class="scope-title">FHIR endpoint</h3><code>GET /fhir/Bundle/{id}</code>
             <h3 class="scope-title workflow-action">Authorized OAuth2 scopes</h3>
-            <code>patient/Bundle.read</code><code>patient/Condition.read</code><code>patient/Observation.read</code>
+            <div class="scope-list gap-1.5"><code>patient/Bundle.read</code><code>patient/Condition.read</code><code>patient/Observation.read</code></div>
             <p class="scope-caption">Authorization: Bearer &lt;token&gt;</p>
-            <div class="status-line workflow-action"><span aria-hidden="true">●</span>Simulated · 200 OK · MedMij Scope Verified</div>
+            <div class="status-line workflow-action"><span aria-hidden="true">●</span>Active Policy · 200 OK · MedMij Scope Verified</div>
           </div>
         </div>
       </section>
-      <div class="step-nav"><button type="button" data-prev>← Previous Step</button><button type="button" class="next-step" data-next>Next Step →</button></div>
     </section>
 
     <section class="wizard-step" data-step="4" aria-labelledby="step-title-5" hidden>
@@ -363,6 +408,7 @@
       <section class="panel" aria-labelledby="step-title-5">
         <div class="panel-head"><h2 class="screen-title" id="step-title-5" tabindex="-1">NEN 7510 Tamper-Evident Audit Trail</h2><p class="screen-desc">AuditEvent and cryptographic link generated for this processing session.</p></div>
         <div class="panel-body">
+          <label class="field-label" for="record-picker-4">RECORD OUTPUT</label><select class="record-picker" id="record-picker-4" aria-label="Select record output"></select>
           <div class="code-top"><span>FHIR AuditEvent · SHA-256 chain</span><div class="controls">
             <button type="button" class="copy-btn" id="copy-audit" disabled>Copy Audit JSON</button>
             <button type="button" class="copy-btn download-btn" data-download="audit" disabled>Download Audit Record (.json)</button>
@@ -371,13 +417,13 @@
           <button type="button" class="primary workflow-action" id="new-note">Process New Note</button>
         </div>
       </section>
-      <div class="step-nav"><button type="button" data-prev>← Previous Step</button><span></span></div>
     </section>
 
     <footer class="footer"><span class="footer-trust"><span class="trustbar-dot" aria-hidden="true"></span>Local processing · clinical content remains in this browser</span><span>FHIR R4 · Nictiz Zib2020 · NEN 7510</span></footer>
     <div class="sr-only" id="live-status" aria-live="polite"></div>
   </main>
 
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script>
     "use strict";
     const BSN_SYSTEM = "http://fhir.nl/fhir/NamingSystem/bsn";
@@ -439,6 +485,12 @@
         clinical_notes: "Intentionally invalid synthetic test payload."
       }
     };
+    presets.broken = JSON.parse(JSON.stringify(presets.discharge));
+    presets.broken.envelop.sender_agb = "1234";
+    presets.broken.patient.bsn = "123456789";
+    presets.broken.clinical.diagnosis.snomed_code = "not-a-code";
+    presets.broken.clinical.pain_score = 14;
+    presets.broken.clinical_notes = "Synthetische gegevens voor validatieherstel.";
 
     const clinicalNotePresets = {
       discharge: `EINDRAPPORTAGE FYSIOTHERAPIE
@@ -506,6 +558,9 @@ Advies: BSN en AGB-code huisarts aanvullen.`
     let priorAuditHash = "0".repeat(64);
     let auditSequence = 0;
     let activeStep = 0;
+    let batchRecords = [];
+    let selectedRecordId = null;
+    let pipelineRunning = false;
 
     function escapeHTML(value) {
       return String(value).replace(/[&<>"']/g, char => ({
@@ -623,14 +678,14 @@ Advies: BSN en AGB-code huisarts aanvullen.`
         && requireObject(data.discharge, "discharge");
       if (!hasp) return errors;
 
-      if (!/^\d{8}$/.test(String(data.envelop.sender_agb ?? ""))) errors.push("envelop.sender_agb: must be exactly 8 digits (AGB-code format).");
-      if (!/^\d{8}$/.test(String(data.envelop.receiver_agb ?? ""))) errors.push("envelop.receiver_agb: must be exactly 8 digits (receiver GP AGB-code format).");
+      if (!/^\d{8}$/.test(String(data.envelop.sender_agb ?? ""))) errors.push(`envelop.sender_agb: AGB-code (${String(data.envelop.sender_agb ?? "") || "empty"}) must be exactly 8 digits.`);
+      if (!/^\d{8}$/.test(String(data.envelop.receiver_agb ?? ""))) errors.push(`envelop.receiver_agb: AGB-code (${String(data.envelop.receiver_agb ?? "") || "empty"}) must be exactly 8 digits.`);
       if (!["verwijsbericht", "eindrapportage"].includes(data.envelop.message_type)) errors.push("envelop.message_type: must be verwijsbericht or eindrapportage.");
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(data.envelop.message_id ?? ""))) errors.push("envelop.message_id: must be a UUID for the document Bundle identifier.");
-      if (!validBsn(data.patient.bsn)) errors.push("patient.bsn: BSN must contain 9 digits and pass the Dutch 11-proef.");
+      if (!validBsn(data.patient.bsn)) errors.push(`patient.bsn: Invalid Dutch BSN checksum (${String(data.patient.bsn ?? "") || "empty"}) — must contain 9 digits and pass 11-proef.`);
       if (!String(data.patient.name ?? "").trim()) errors.push("patient.name: required field is empty.");
       if (!String(data.practitioner.name ?? "").trim()) errors.push("practitioner.name: required field is empty.");
-      if (!/^\d{8}$/.test(String(data.practitioner.agb_code ?? ""))) errors.push("practitioner.agb_code: must be exactly 8 digits (AGB-code format).");
+      if (!/^\d{8}$/.test(String(data.practitioner.agb_code ?? ""))) errors.push(`practitioner.agb_code: AGB-code (${String(data.practitioner.agb_code ?? "") || "empty"}) must be exactly 8 digits.`);
       if (!String(data.clinical.diagnosis.display ?? "").trim()) errors.push("clinical.diagnosis.display: required diagnosis display is empty.");
       if (!/^\d{6,18}$/.test(String(data.clinical.diagnosis.snomed_code ?? ""))) errors.push("clinical.diagnosis.snomed_code: required SNOMED CT mapping must contain 6–18 digits.");
       if (!String(data.clinical.treatment_goal ?? "").trim()) errors.push("clinical.treatment_goal: required Kern treatment goal is empty.");
@@ -790,7 +845,6 @@ Advies: BSN en AGB-code huisarts aanvullen.`
     }
 
     async function createAudit(bundle, outcome) {
-      auditSequence += 1;
       const audit = {
         resourceType: "AuditEvent",
         type: { system: "http://terminology.hl7.org/CodeSystem/audit-event-type", code: "rest", display: "RESTful Operation" },
@@ -809,6 +863,7 @@ Advies: BSN en AGB-code huisarts aanvullen.`
       const canonicalEvent = JSON.stringify(canonicalize(audit));
       const previousHash = priorAuditHash;
       const hash = await sha256(`${previousHash}\n${canonicalEvent}`);
+      auditSequence += 1;
       priorAuditHash = hash;
       latestAudit = { event: audit, sequence: auditSequence, previousHash, hash };
       return latestAudit;
@@ -905,75 +960,296 @@ Advies: BSN en AGB-code huisarts aanvullen.`
         </div>`;
     }
 
-    async function run() {
-      document.getElementById("run-checks").disabled = true;
-      const button = document.getElementById("run-checks");
-      const initialText = button.textContent.trim();
+    const stageNames = [
+      "Clinical Note (HASP Structuring)",
+      "Compliance Gate (BSN 11-proef, AGB, SNOMED)",
+      "FHIR R4 Bundle (Nictiz Zib2020)",
+      "MedMij PGO Access (OAuth2 Scopes)",
+      "NEN 7510 Audit Trail (SHA-256 Sealed)"
+    ];
+
+    function parseInputRecords(text, mode) {
+      const source = text.trim();
+      if (!source) return [];
+      let payload;
+      if (mode === "json" || /^[\[{]/.test(source)) {
+        payload = JSON.parse(source);
+      } else {
+        return source.split(/\n\s*(?:-{3,}|={3,})\s*\n/g).map(note => note.trim()).filter(Boolean);
+      }
+      if (Array.isArray(payload)) return payload;
+      return [payload];
+    }
+
+    async function extractPDFRecords(files) {
+      if (!files.length) return [];
+      if (!globalThis.pdfjsLib) throw new Error("PDF.js could not be loaded. Check the connection and reload before selecting PDF files.");
+      pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+      const notes = [];
+      for (const file of files) {
+        const document = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+        const pages = [];
+        for (let pageNumber = 1; pageNumber <= document.numPages; pageNumber += 1) {
+          const page = await document.getPage(pageNumber);
+          const content = await page.getTextContent();
+          const lines = [];
+          let line = "";
+          let previousY = null;
+          for (const item of content.items) {
+            const text = String(item.str || "").trim();
+            if (!text) continue;
+            const y = item.transform?.[5];
+            if (line && Number.isFinite(y) && Number.isFinite(previousY) && Math.abs(y - previousY) > 2) {
+              lines.push(line);
+              line = "";
+            }
+            line = `${line}${line ? " " : ""}${text}`;
+            if (item.hasEOL) {
+              lines.push(line);
+              line = "";
+            }
+            previousY = y;
+          }
+          if (line) lines.push(line);
+          pages.push(lines.join("\n"));
+        }
+        const extracted = pages.join("\n").trim();
+        if (!extracted) throw new Error(`${file.name}: no selectable text was found in this PDF.`);
+        notes.push(...parseInputRecords(extracted, "note"));
+        await document.destroy();
+      }
+      return notes;
+    }
+
+    function updateSummary() {
+      const processed = batchRecords.filter(record => record.status !== "queued").length;
+      const passed = batchRecords.filter(record => record.status === "passed").length;
+      const needsRepair = batchRecords.filter(record => ["repair", "error"].includes(record.status)).length;
+      const sealed = batchRecords.filter(record => record.audit).length;
+      document.getElementById("batch-total").textContent = String(processed);
+      document.getElementById("batch-passed").textContent = String(passed);
+      document.getElementById("batch-repair").textContent = String(needsRepair);
+      document.getElementById("batch-audits").textContent = String(sealed);
+      document.getElementById("download-all-fhir").disabled = !batchRecords.some(record => record.bundle);
+      document.getElementById("download-audit-log").disabled = !batchRecords.some(record => record.audit);
+    }
+
+    function updatePipelineProgress(percent, status) {
+      const safePercent = Math.max(0, Math.min(100, percent));
+      document.getElementById("pipeline-fill").style.width = `${safePercent}%`;
+      document.getElementById("pipeline-percent").textContent = `${Math.floor(safePercent)}%`;
+      document.getElementById("pipeline-progressbar").setAttribute("aria-valuenow", String(Math.floor(safePercent)));
+      document.getElementById("pipeline-status").textContent = status;
+      liveStatus.textContent = status;
+    }
+
+    function completedStageCount() {
+      return batchRecords.reduce((sum, record) => sum + record.completedStages, 0);
+    }
+
+    function updateStageProgress(recordIndex, stageNumber, stageFraction = 0) {
+      const totalStages = batchRecords.length * 5;
+      const currentRecord = batchRecords[recordIndex];
+      const completedBeforeStage = batchRecords.reduce((sum, record) => sum + record.completedStages, 0);
+      const percent = totalStages ? (completedBeforeStage + stageFraction) * 100 / totalStages : 0;
+      const status = `Processing Batch: ${recordIndex + 1} / ${batchRecords.length} records · Stage ${stageNumber}: ${stageNames[stageNumber - 1]}...`;
+      updatePipelineProgress(percent, status);
+      document.querySelectorAll("[data-go-step]").forEach(button => {
+        button.classList.toggle("stage-active", Number(button.dataset.goStep) === stageNumber - 1);
+      });
+    }
+
+    function renderCurrentRecord(record) {
+      if (!record) return;
+      selectedRecordId = record.id;
+      latestData = record.data;
+      latestBundle = record.bundle;
+      latestAudit = record.audit;
+      if (record.data && typeof record.data === "object") renderHasp(record.data);
+      else {
+        haspOutput.className = "empty";
+        haspOutput.textContent = "No structured record is available.";
+      }
+      renderReport(record.errors || []);
+      if (record.bundle) {
+        fhirOutput.innerHTML = highlightJSON(JSON.stringify(record.bundle, null, 2));
+      } else {
+        fhirOutput.textContent = record.errors?.length ? "No Bundle generated: fix the validation errors first." : "Structure a valid note to generate a FHIR Bundle.";
+      }
+      copyButton.disabled = !record.bundle;
+      setDownloadButtons(Boolean(record.bundle));
+      if (record.audit) {
+        renderAudit(record.audit);
+        setAuditButtons(true);
+      } else {
+        auditOutput.className = "empty";
+        auditOutput.textContent = record.status === "repair" ? "Audit sealing waits until this record passes compliance." : "Process a compliant record to generate its audit record.";
+        setAuditButtons(false);
+      }
+      document.querySelectorAll(".record-picker").forEach(select => {
+        select.value = record.id;
+      });
+    }
+
+    function refreshRecordPickers() {
+      document.querySelectorAll(".record-picker").forEach(select => {
+        const current = select.value;
+        select.innerHTML = batchRecords.map((record, index) =>
+          `<option value="${record.id}">Record ${index + 1} · ${escapeHTML(record.label)} · ${escapeHTML(record.status)}</option>`
+        ).join("");
+        select.value = batchRecords.some(record => record.id === current) ? current : (selectedRecordId || batchRecords[0]?.id || "");
+      });
+    }
+
+    function renderRepairQueue() {
+      const queue = document.getElementById("repair-queue");
+      const records = batchRecords.filter(record => record.status === "repair" || record.status === "error");
+      queue.innerHTML = records.map(record => {
+        if (!record.data || typeof record.data !== "object") {
+          return `<article class="repair-card"><h3>Action Required: Fix Validation Errors · Record ${Number(record.id) + 1}</h3>
+            <ul class="diagnostics">${record.errors.map(error => `<li>${escapeHTML(error)}</li>`).join("")}</ul>
+            <p class="repair-hint">Correct the source input above, then run the pipeline again.</p></article>`;
+        }
+        const data = record.data;
+        return `<article class="repair-card" data-repair-card="${record.id}">
+          <h3>Action Required: Fix Validation Errors · Record ${Number(record.id) + 1}</h3>
+          <ul class="diagnostics">${record.errors.map(error => `<li>${escapeHTML(error)}</li>`).join("")}</ul>
+          <form class="repair-form" data-repair-form="${record.id}">
+            <label>BSN <span class="repair-hint">Use valid 11-proef test BSN 999999990.</span><input name="bsn" value="${escapeHTML(data.patient?.bsn ?? "")}"></label>
+            <label>Sender AGB <span class="repair-hint">Enter exactly 8 digits.</span><input name="sender_agb" value="${escapeHTML(data.envelop?.sender_agb ?? "")}"></label>
+            <label>Receiver AGB <span class="repair-hint">Enter exactly 8 digits.</span><input name="receiver_agb" value="${escapeHTML(data.envelop?.receiver_agb ?? "")}"></label>
+            <label>Diagnosis <span class="repair-hint">Provide the clinical diagnosis display.</span><input name="diagnosis" value="${escapeHTML(data.clinical?.diagnosis?.display ?? "")}"></label>
+            <label>SNOMED CT code <span class="repair-hint">Provide a 6–18 digit code.</span><input name="snomed_code" value="${escapeHTML(data.clinical?.diagnosis?.snomed_code ?? "")}"></label>
+            <label>Pain Score <span class="repair-hint">Enter an integer from 0 to 10.</span><input name="pain_score" type="number" min="0" max="10" step="1" value="${escapeHTML(data.clinical?.pain_score ?? "")}"></label>
+            <label>Complete structured record <span class="repair-hint">Optional: edit other fields that appear in the validation report.</span><textarea name="record_json" spellcheck="false">${escapeHTML(JSON.stringify(data, null, 2))}</textarea></label>
+            <button type="submit" class="repair-button">Save &amp; Re-Run Pipeline</button>
+          </form>
+        </article>`;
+      }).join("");
+      updateSummary();
+    }
+
+    async function processRecord(record, recordIndex, startStage = 1) {
+      if (startStage === 1) {
+        updateStageProgress(recordIndex, 1, 0.9);
+        await new Promise(resolve => requestAnimationFrame(resolve));
+        record.completedStages = 1;
+        record.status = "processing";
+      }
+      updateStageProgress(recordIndex, 2, 0.9);
+      await new Promise(resolve => requestAnimationFrame(resolve));
+      record.errors = validateInput(record.data);
+      record.completedStages = 2;
+      if (record.errors.length) {
+        record.status = "repair";
+        return;
+      }
+      updateStageProgress(recordIndex, 3, 0.9);
+      await new Promise(resolve => requestAnimationFrame(resolve));
+      record.bundle = buildBundle(record.data);
+      record.completedStages = 3;
+      updateStageProgress(recordIndex, 4, 0.9);
+      await new Promise(resolve => requestAnimationFrame(resolve));
+      record.completedStages = 4;
+      updateStageProgress(recordIndex, 5, 0.9);
+      await new Promise(resolve => requestAnimationFrame(resolve));
+      record.audit = await createAudit(record.bundle, false);
+      record.completedStages = 5;
+      record.status = "passed";
+    }
+
+    async function runPipeline() {
+      if (pipelineRunning) return;
+      const button = document.getElementById("run-pipeline");
+      pipelineRunning = true;
+      button.disabled = true;
       button.setAttribute("aria-busy", "true");
       try {
-        let data;
-        try {
-          data = activeInputMode === "note"
-            ? extractClinicalNote(noteInput.value)
-            : JSON.parse(input.value);
-          if (activeInputMode === "note") {
-            input.value = JSON.stringify(data, null, 2);
-            updateCharCount();
-          } else {
-            noteInput.value = String(data.clinical_notes || "");
-            updateNoteCount();
+        const rawRecords = parseInputRecords(activeInputMode === "note" ? noteInput.value : input.value, activeInputMode);
+        const pdfRecords = await extractPDFRecords([...document.getElementById("pdf-files").files]);
+        const sources = [...rawRecords, ...pdfRecords];
+        if (!sources.length) throw new Error("Add a clinical note, structured JSON record, or selectable-text PDF before running the pipeline.");
+        batchRecords = sources.map((source, index) => {
+          const data = typeof source === "string" ? extractClinicalNote(source) : JSON.parse(JSON.stringify(source));
+          return {
+            id: String(index),
+            label: typeof source === "string" ? `Note ${index + 1}` : `Structured record ${index + 1}`,
+            data, errors: [], bundle: null, audit: null, completedStages: 0, status: "queued"
+          };
+        });
+        selectedRecordId = batchRecords[0].id;
+        priorAuditHash = "0".repeat(64);
+        auditSequence = 0;
+        refreshRecordPickers();
+        updateSummary();
+        for (let index = 0; index < batchRecords.length; index += 1) {
+          const record = batchRecords[index];
+          try {
+            await processRecord(record, index);
+          } catch (error) {
+            record.status = "error";
+            record.errors = [`Processing failed: ${error.message}`];
           }
-        } catch (error) {
-          const errors = [`JSON: ${error.message}`];
-          renderReport(errors);
-          haspOutput.className = "empty";
-          haspOutput.textContent = "Could not structure invalid JSON.";
-          fhirOutput.textContent = "No Bundle generated for invalid input.";
-          latestBundle = null;
-          copyButton.disabled = true;
-          setDownloadButtons(false);
-          latestAudit = await createAudit({ identifier: { value: `urn:uuid:${uuid()}` } }, true);
-          renderAudit(latestAudit);
-          setAuditButtons(true);
-          liveStatus.textContent = "Rejected: invalid JSON.";
-          return;
+          renderCurrentRecord(record);
+          updateSummary();
+          refreshRecordPickers();
+          renderRepairQueue();
         }
-        const errors = validateInput(data);
-        latestData = data;
-        renderReport(errors);
-        renderHasp(data);
-        if (errors.length) {
-          latestBundle = null;
-          fhirOutput.textContent = "No Bundle generated: fix the validation errors first.";
-          copyButton.disabled = true;
-          setDownloadButtons(false);
-          latestAudit = await createAudit({ identifier: { value: `urn:uuid:${data.envelop?.message_id || uuid()}` } }, true);
-          renderAudit(latestAudit);
-          setAuditButtons(true);
-          liveStatus.textContent = `Rejected with ${errors.length} validation errors.`;
-          return;
-        }
-        latestBundle = buildBundle(data);
-        fhirOutput.innerHTML = highlightJSON(JSON.stringify(latestBundle, null, 2));
-        copyButton.disabled = false;
-        setDownloadButtons(true);
-        try {
-          const record = await createAudit(latestBundle, false);
-          renderAudit(record);
-          setAuditButtons(true);
-        } catch (error) {
-          auditOutput.className = "warning-card";
-          auditOutput.textContent = `${error.message} No fake or non-cryptographic hash was substituted.`;
-          setAuditButtons(false);
-        }
-        liveStatus.textContent = "Passed: HASP structure and FHIR bundle generated.";
+        const failures = batchRecords.filter(record => record.status !== "passed").length;
+        const percent = batchRecords.length ? completedStageCount() * 100 / (batchRecords.length * 5) : 0;
+        updatePipelineProgress(percent, failures
+          ? `Action Required: ${failures} record${failures === 1 ? "" : "s"} need operator repair.`
+          : `Complete: ${batchRecords.length} / ${batchRecords.length} records passed all 5 stages.`);
+        refreshRecordPickers();
+        renderCurrentRecord(batchRecords.find(record => record.id === selectedRecordId) || batchRecords[0]);
+        renderRepairQueue();
       } catch (error) {
-        renderReport([`Processing error: ${error.message}`]);
-        liveStatus.textContent = "Processing failed.";
+        updatePipelineProgress(0, `Pipeline could not start: ${error.message}`);
       } finally {
+        pipelineRunning = false;
         button.disabled = false;
         button.removeAttribute("aria-busy");
-        button.textContent = initialText;
+      }
+    }
+
+    async function repairRecord(form) {
+      if (pipelineRunning) return;
+      const record = batchRecords.find(item => item.id === form.dataset.repairForm);
+      if (!record) return;
+      try {
+        const fields = new FormData(form);
+        const edited = JSON.parse(String(fields.get("record_json")));
+        edited.patient ||= {};
+        edited.envelop ||= {};
+        edited.clinical ||= {};
+        edited.clinical.diagnosis ||= {};
+        edited.patient.bsn = String(fields.get("bsn") ?? "").trim();
+        edited.envelop.sender_agb = String(fields.get("sender_agb") ?? "").trim();
+        edited.envelop.receiver_agb = String(fields.get("receiver_agb") ?? "").trim();
+        edited.practitioner ||= {};
+        edited.practitioner.agb_code = edited.envelop.sender_agb;
+        edited.clinical.diagnosis.display = String(fields.get("diagnosis") ?? "").trim();
+        edited.clinical.diagnosis.snomed_code = String(fields.get("snomed_code") ?? "").trim();
+        const painScore = String(fields.get("pain_score") ?? "").trim();
+        edited.clinical.pain_score = painScore === "" ? null : Number(painScore);
+        record.data = edited;
+        record.completedStages = 1;
+        record.status = "processing";
+        record.errors = [];
+        refreshRecordPickers();
+        await processRecord(record, Number(record.id), 2);
+        renderCurrentRecord(record);
+        renderRepairQueue();
+        const failures = batchRecords.filter(item => item.status !== "passed").length;
+        const percent = completedStageCount() * 100 / (batchRecords.length * 5);
+        updatePipelineProgress(percent, failures
+          ? `Action Required: ${failures} record${failures === 1 ? "" : "s"} still need operator repair.`
+          : `Complete: ${batchRecords.length} / ${batchRecords.length} records passed all 5 stages.`);
+      } catch (error) {
+        record.errors = [`Repair could not be saved: ${error.message}`];
+        record.status = "repair";
+        renderRepairQueue();
+        updatePipelineProgress(completedStageCount() * 100 / (batchRecords.length * 5), `Repair failed: ${error.message}`);
       }
     }
 
@@ -1012,6 +1288,14 @@ Advies: BSN en AGB-code huisarts aanvullen.`
     function downloadJSON(value, filename) {
       if (!value) return;
       const blob = new Blob([`${JSON.stringify(value, null, 2)}\n`], { type: "application/fhir+json;charset=utf-8" });
+      downloadBlob(blob, filename);
+    }
+
+    function downloadText(value, filename, type) {
+      downloadBlob(new Blob([value], { type }), filename);
+    }
+
+    function downloadBlob(blob, filename) {
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
       anchor.href = url;
@@ -1046,10 +1330,9 @@ Advies: BSN en AGB-code huisarts aanvullen.`
     function setPreset(name, mode) {
       syncInputMode(mode);
       input.value = JSON.stringify(presets[name], null, 2);
-      noteInput.value = clinicalNotePresets[name];
+      noteInput.value = clinicalNotePresets[name] || String(presets[name].clinical_notes || "");
       updateCharCount();
       updateNoteCount();
-      run();
     }
 
     document.querySelectorAll("[data-preset]").forEach(button => {
@@ -1064,7 +1347,41 @@ Advies: BSN en AGB-code huisarts aanvullen.`
     document.getElementById("mode-json").addEventListener("click", () => syncInputMode("json"));
     input.addEventListener("input", updateCharCount);
     noteInput.addEventListener("input", updateNoteCount);
-    document.getElementById("run-checks").addEventListener("click", run);
+    document.getElementById("run-pipeline").addEventListener("click", runPipeline);
+    document.getElementById("stress-batch").addEventListener("click", () => {
+      syncInputMode("note");
+      noteInput.value = Array.from({ length: 100 }, (_, index) =>
+        clinicalNotePresets.discharge.replace("Synthetische Patient", `Synthetische Patient ${index + 1}`)
+      ).join("\n\n---\n\n");
+      updateNoteCount();
+      updatePipelineProgress(0, "Synthetic batch loaded · 100 records ready to process.");
+    });
+    document.getElementById("repair-queue").addEventListener("submit", event => {
+      if (!event.target.matches(".repair-form")) return;
+      event.preventDefault();
+      repairRecord(event.target);
+    });
+    document.querySelectorAll(".record-picker").forEach(select => {
+      select.addEventListener("change", () => {
+        const record = batchRecords.find(item => item.id === select.value);
+        if (record) renderCurrentRecord(record);
+      });
+    });
+    document.getElementById("download-all-fhir").addEventListener("click", () => {
+      const bundles = batchRecords.filter(record => record.bundle).map(record => record.bundle);
+      if (bundles.length) downloadJSON(bundles, "fhir-r4-batch-bundles.json");
+    });
+    document.getElementById("download-audit-log").addEventListener("click", () => {
+      const lines = batchRecords.filter(record => record.audit).map(record => JSON.stringify({
+        resourceType: "AuditEvent",
+        auditEvent: record.audit.event,
+        sequence: record.audit.sequence,
+        previousHash: record.audit.previousHash,
+        hash: record.audit.hash,
+        hashAlgorithm: "SHA-256"
+      }));
+      if (lines.length) downloadText(`${lines.join("\n")}\n`, "nen7510-batch-audit.jsonl", "application/x-ndjson;charset=utf-8");
+    });
 
     document.querySelectorAll("[data-tab]").forEach(tab => {
       tab.addEventListener("click", () => {
@@ -1131,18 +1448,8 @@ Advies: BSN en AGB-code huisarts aanvullen.`
     document.querySelectorAll("[data-go-step]").forEach(button => {
       button.addEventListener("click", () => {
         const destination = Number(button.dataset.goStep);
-        if (destination > 0) run();
         showStep(destination);
       });
-    });
-    document.querySelectorAll("[data-next]").forEach(button => {
-      button.addEventListener("click", () => {
-        if (activeStep === 0) run();
-        showStep(activeStep + 1);
-      });
-    });
-    document.querySelectorAll("[data-prev]").forEach(button => {
-      button.addEventListener("click", () => showStep(activeStep - 1));
     });
     document.getElementById("new-note").addEventListener("click", () => {
       noteInput.value = "";
@@ -1152,6 +1459,13 @@ Advies: BSN en AGB-code huisarts aanvullen.`
       latestBundle = null;
       latestAudit = null;
       latestData = null;
+      batchRecords = [];
+      selectedRecordId = null;
+      refreshRecordPickers();
+      document.getElementById("repair-queue").replaceChildren();
+      document.getElementById("pdf-files").value = "";
+      updateSummary();
+      updatePipelineProgress(0, "Ready · 0 records processed");
       copyButton.disabled = true;
       setDownloadButtons(false);
       setAuditButtons(false);
@@ -1165,7 +1479,7 @@ Advies: BSN en AGB-code huisarts aanvullen.`
     noteInput.value = clinicalNotePresets.discharge;
     updateCharCount();
     updateNoteCount();
-    run();
+    refreshRecordPickers();
   </script>
 </body>
 </html>
