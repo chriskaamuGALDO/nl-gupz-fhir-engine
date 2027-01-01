@@ -557,12 +557,20 @@ Advies: BSN en AGB-code huisarts aanvullen.`
       const outcome = firstMatch(source, [/(?:^|\n)\s*(?:resultaat|uitkomst|beloop)\b\s*:\s*([^\n]+)/i])
         || (isReferral ? "Verwijzing voor intake" : "");
       const recommendation = firstMatch(source, [/(?:^|\n)\s*(?:advies|aanbeveling|vervolgbeleid)\b\s*:\s*([^\n]+)/i]);
+      const practiceName = firstMatch(source, [/(?:^|\n)\s*praktijk\b\s*:\s*([^\n]+)/i]);
       const physioName = firstMatch(source, [
-        /(?:^|\n)\s*(?:praktijk|fysiotherapiepraktijk)\b\s*:\s*([^\n]+)/i,
+        /(?:^|\n)\s*fysiotherapiepraktijk\b\s*:\s*([^\n]+)/i,
         /(?:^|\n)\s*fysiotherapeut\b\s*:\s*([^\n]+)/i
       ]);
       const gpName = firstMatch(source, [/(?:^|\n)\s*huisarts(?:praktijk)?\b\s*:\s*([^\n]+)/i]);
-      const practitionerName = isReferral ? gpName : physioName;
+      const referrerName = firstMatch(source, [/(?:^|\n)\s*verwijzer\b\s*:\s*([^\n]+)/i]);
+      const receivingPracticeName = firstMatch(source, [/(?:^|\n)\s*ontvangende\s+praktijk\b\s*:\s*([^\n]+)/i]);
+      const practitionerName = isReferral
+        ? referrerName || practiceName || gpName || physioName
+        : physioName || practiceName || referrerName;
+      const receiverName = isReferral
+        ? receivingPracticeName || physioName || gpName
+        : gpName || receivingPracticeName;
       const patient = { name, bsn, gender: "unknown", ...(birthDate ? { birth_date: birthDate } : {}) };
       return {
         envelop: {
@@ -573,6 +581,7 @@ Advies: BSN en AGB-code huisarts aanvullen.`
         },
         patient,
         practitioner: { name: practitionerName, agb_code: senderAgb },
+        receiver: { name: receiverName, agb_code: receiverAgb },
         clinical: {
           diagnosis: { display: normalizedDiagnosis, snomed_code: snomed },
           treatment_goal: goal,
@@ -651,6 +660,7 @@ Advies: BSN en AGB-code huisarts aanvullen.`
       const patientId = uuid();
       const practitionerId = uuid();
       const roleId = uuid();
+      const receiverOrganizationId = uuid();
       const conditionId = uuid();
       const observationId = uuid();
       const compositionId = uuid();
@@ -679,7 +689,7 @@ Advies: BSN en AGB-code huisarts aanvullen.`
               date: now, author: [{ reference: `urn:uuid:${roleId}` }],
               title: data.envelop.message_type === "eindrapportage" ? "Eindrapportage" : "Verwijsbericht",
               section: [
-                section("Envelop", `Message type: ${data.envelop.message_type}; sender AGB: ${data.envelop.sender_agb}; receiver AGB: ${data.envelop.receiver_agb}.`),
+                section("Envelop", `Message type: ${data.envelop.message_type}; sender: ${data.practitioner.name}; sender AGB: ${data.envelop.sender_agb}; receiver: ${data.receiver?.name || "—"}; receiver AGB: ${data.envelop.receiver_agb}.`),
                 section("Kern", `Diagnosis: ${diagnosis.display} (SNOMED CT ${diagnosis.snomed_code}); treatment goal: ${data.clinical.treatment_goal}; pain: ${data.clinical.pain_score}/10; mobility: ${data.clinical.mobility}.`, [
                   { reference: `urn:uuid:${conditionId}` }, { reference: `urn:uuid:${observationId}` }
                 ]),
@@ -716,6 +726,14 @@ Advies: BSN en AGB-code huisarts aanvullen.`
               practitioner: { reference: `urn:uuid:${practitionerId}` }
             }
           },
+          ...(data.receiver?.name ? [{
+            fullUrl: `urn:uuid:${receiverOrganizationId}`,
+            resource: {
+              resourceType: "Organization", id: receiverOrganizationId,
+              identifier: data.receiver.agb_code ? [{ system: AGB_SYSTEM, value: String(data.receiver.agb_code) }] : [],
+              name: String(data.receiver.name)
+            }
+          }] : []),
           {
             fullUrl: `urn:uuid:${conditionId}`,
             resource: {
@@ -822,7 +840,8 @@ Advies: BSN en AGB-code huisarts aanvullen.`
       haspOutput.innerHTML =
         card("1", "Envelop", "Routing & AGB", [
           ["Berichttype", data.envelop?.message_type], ["Sender AGB", data.envelop?.sender_agb],
-          ["Receiver AGB", data.envelop?.receiver_agb], ["Patient BSN", data.patient?.bsn], ["Message ID", data.envelop?.message_id]
+          ["Receiver", data.receiver?.name], ["Receiver AGB", data.envelop?.receiver_agb],
+          ["Patient BSN", data.patient?.bsn], ["Message ID", data.envelop?.message_id]
         ]) +
         card("2", "Kern", "Active diagnosis & treatment plan", [
           ["Diagnose", diagnosis.display], ["SNOMED CT", diagnosis.snomed_code],
@@ -849,7 +868,7 @@ Advies: BSN en AGB-code huisarts aanvullen.`
         </div>
         ${passed ? `<div class="metrics">
           <div class="metric"><b>0</b><span>HASP field errors</span></div>
-          <div class="metric"><b>6</b><span>FHIR resources generated</span></div>
+          <div class="metric"><b>${6 + (latestData?.receiver?.name ? 1 : 0)}</b><span>FHIR resources generated</span></div>
           <div class="metric"><b>SHA-256</b><span>Audit event chained</span></div>
         </div>` : `<ul class="diagnostics">${errors.map(error => `<li>${escapeHTML(error)}</li>`).join("")}</ul>`}`;
       renderCompliance(errors);
