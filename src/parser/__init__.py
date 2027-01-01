@@ -1,0 +1,1 @@
+"""HASP-Paramedicus input structuring."""

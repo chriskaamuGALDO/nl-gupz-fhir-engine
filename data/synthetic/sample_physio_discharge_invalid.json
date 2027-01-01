@@ -1,0 +1,30 @@
+{
+  "envelop": {
+    "sender_agb": "12345678",
+    "receiver_agb": "87654321",
+    "message_type": "eindrapportage"
+  },
+  "patient": {
+    "name": "Synthetische Patient",
+    "gender": "unknown"
+  },
+  "practitioner": {
+    "name": "Fysiotherapie De Vries (synthetisch)",
+    "agb_code": "12345678"
+  },
+  "clinical": {
+    "diagnosis": {
+      "display": "Low back pain",
+      "snomed_code": ""
+    },
+    "treatment_goal": "Pijnarm bewegen",
+    "pain_score": 2
+  },
+  "discharge": {
+    "total_sessions": 8,
+    "interventions": ["Oefentherapie"],
+    "clinical_outcome": "Verbeterd",
+    "recommendation": "Oefeningen voortzetten"
+  },
+  "clinical_notes": "Synthetisch ongeldig testrecord."
+}

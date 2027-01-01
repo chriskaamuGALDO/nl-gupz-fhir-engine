@@ -1,26 +1,49 @@
 # nl-gupz-fhir-engine
-nl-gupz-fhir-engine is an open-source, drop-in compliance layer for Dutch paramedical EHRs. It turns unstructured therapy notes into legally compliant HL7 FHIR R4 Bundles (Verwijsbericht, Eindrapportage), with Nictiz Zib2020 profiles, MedMij PGO API readiness, and NEN 7510 tamper-evident audit trails.
 
-Why I built nl-gupz-fhir-engine;
+Turn Dutch paramedical notes into structured HASP-Paramedicus and FHIR R4-style Verwijsbericht/Eindrapportage bundles, with Nictiz profile metadata and a tamper-evident audit trail. This runnable reference implementation uses synthetic data only; validate mappings against your implementation agreements and the current Nictiz packages before production use.
 
-Clinical Documentation Trap: Healthcare providers already lose 30% to 44% of consultation time to manual EHR data entry. Forcing therapists to manually fill out dozens of rigid Dutch Zib2020 fields causes massive user frustration and churn—yet sending unstructured notes gets rejected by GPs, insurers, and MedMij PGOs.
+## Run in under a minute
 
-nl-gupz-fhir-engine eliminates both bottlenecks at once:
-• Zero-Friction Structuring: Automatically parses raw therapist notes into the official 3-part HASP-Paramedicus clinical model (Envelop, Kern, and Dossiersamenvatting).
-• Automated Compliance Gating: Maps clinical findings to SNOMED CT / LOINC codes and Nictiz Zib2020 profiles, blocking invalid payloads via automated HL7 FHIR Validator CI/CD checks before they ever reach a GP or PGO.
-• Built-In Audit & PGO Readiness: Automatically generates hash-chained NEN 7510 AuditEvent logs and enforces MedMij OAuth2 access scopes out of the box.
+```bash
+python -m venv .venv && . .venv/bin/activate
+pip install -r requirements.txt
+python -m src.cli convert data/synthetic/sample_physio_discharge_valid.json
+pytest -q
+./scripts/validate_fhir.sh
+```
 
-How It Differs From Existing Technologies
+The generated bundle is written to `output/`; audit events are appended to `logs/nen7510_audit.jsonl`. No API key, paid service, or external LLM is required. An optional `GEMINI_API_KEY` enables the reserved enrichment hook, but deterministic rule-based mapping remains the default.
 
+## Workflow
 
-Capability	Generic Open-Source FHIR Tools (e.g., HAPI FHIR, base Medplum)	Legacy Enterprise Middleware (e.g., Rhapsody, Mirth Consultancies)	nl-gupz-fhir-engine (This Solution)
-Dutch Nictiz Zib2020 & HASP Support
-	Built for global/US FHIR; fails on Dutch Zib2020 profiles, BSN validation, and Envelop/Kern splits.	Requires custom mapping from scratch for every Dutch standard.	Native out of the box—pre-configured for Nictiz Zib2020, Dutch AGB/BSN identifiers, and HASP-Paramedicus workflows.
-Therapist Note -> FHIR Structuring
-	Expects clean, pre-structured FHIR JSON as input.	Moves messages between servers; does not structure messy clinical notes.	Built-in HASP parser converts raw clinic notes into structured Verwijsbericht & Eindrapportage bundles.
-Cost & Setup Time for Startups
-	Free, but costs 4–8 weeks of senior engineering time to adapt to Dutch rules.	€15,000–€50,000+ in licensing and Dutch health-IT consulting fees.	$0 open-source microservice—runs in 30 seconds inside GitHub Codespaces or Docker with zero vendor lock-in.
-NEN 7510 & MedMij Security
-	Requires manual implementation of audit logging and PGO scope filters.	Complex enterprise configuration required.	Pre-wired with immutable SHA-256 AuditEvent logging and MedMij Bearer scope validation.
+```text
+Clinic intake/discharge JSON + note
+            |
+            v
+ HASP structurer (Envelop / Kern / Dossiersamenvatting)
+            |
+            v
+ FHIR bundle builder (Patient, Practitioner, Condition, Observation, Composition)
+            |                                |
+            v                                v
+ output/*.json                       AuditEvent + SHA-256 chain
+            |
+            v
+ HL7 validator_cli.jar + local offline profile/shape checks
+```
 
-How It Differs From Existing TechnologiesExport to Sheets
+The parser extracts the administrative routing envelope, active clinical content, and episode summary. The builder emits a document bundle with Nictiz Zib2020 `meta.profile` declarations, Dutch BSN/AGB identifiers, SNOMED CT and LOINC codings. The FastAPI example exposes `/convert`, `/validate`, and read-scoped `/Bundle` endpoints to demonstrate a MedMij-style OAuth2 scope boundary. Setting `GEMINI_API_KEY` opts into sending clinical note text to Google's Gemini API to fill missing treatment-goal, pain, or mobility fields; use only synthetic or appropriately de-identified notes and review all generated output. Without the key there are no external calls.
+
+## API and scopes
+
+```bash
+uvicorn src.api.main:app --reload
+```
+
+The demo expects a bearer token whose whitespace-separated contents are the granted scopes, for example `Authorization: Bearer Bundle.read patient/*.read`. `/Bundle` requires `Bundle.read`; `/Bundle/{patient_id}` requires `patient/*.read`. This is a scope-enforcement example, **not** an OAuth authorization server or a production MedMij implementation. Use a trusted identity provider and enforce the applicable MedMij, NEN 7510, privacy, and organizational requirements before deployment.
+
+## Validation and audit
+
+`scripts/validate_fhir.sh` uses the official HL7 validator when Java and network access are available, and tries the Nictiz Zib2020 package. If the package cannot be fetched, it clearly reports that profile terminology validation was skipped and performs deterministic offline bundle structure checks. The report is written to `output/validation-summary.txt`. The audit logger stores canonicalized AuditEvent records linked by SHA-256 hashes; protect the log file and its signing/retention environment operationally because a local hash chain alone does not provide external immutability.
+
+The examples are synthetic and intended for engineering evaluation, not clinical use. Confirm the exact GUPZ/HASP-Paramedicus exchange requirements, current Nictiz profile versions, SNOMED/LOINC bindings, and Dutch governance obligations with your integration partners.
