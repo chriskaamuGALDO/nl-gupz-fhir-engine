@@ -75,13 +75,13 @@ def build_bundle(document: HaspDocument) -> dict[str, Any]:
         "meta": {"profile": [PROFILE_CONDITION]},
         "clinicalStatus": {"coding": [{"system": "http://terminology.hl7.org/CodeSystem/condition-clinical", "code": "active"}]},
         "verificationStatus": {"coding": [
-            {"system": "http://snomed.info/sct", "code": "410605003", "display": "aanwezigheid bevestigd"},
             {"system": "http://terminology.hl7.org/CodeSystem/condition-ver-status", "code": "confirmed", "display": "Confirmed"},
+            {"system": "http://snomed.info/sct", "code": "410605003", "display": "Confirmed present"},
         ]},
-        "category": [{"coding": [{"system": "http://snomed.info/sct", "code": "282291009", "display": "Diagnosis interpretation"}]}],
+        "category": [{"coding": [{"system": "http://snomed.info/sct", "code": "409586006", "display": "Complaint"}]}],
         "code": {"coding": [
             {"system": "http://snomed.info/sct", "code": str(diagnosis["snomed_code"]), "display": diagnosis["display"]},
-            {"system": "http://hl7.org/fhir/sid/icd-10-nl", "code": "M54.5", "display": "Low back pain"},
+            {"system": "http://hl7.org/fhir/sid/icpc-1-nl", "code": "L03", "display": "Low back symptom"},
         ], "text": diagnosis["display"]},
         "subject": {"reference": f"urn:uuid:{patient_id}"},
     }
@@ -92,7 +92,7 @@ def build_bundle(document: HaspDocument) -> dict[str, Any]:
         "status": "final",
         "category": [{"coding": [{"system": "http://terminology.hl7.org/CodeSystem/observation-category", "code": "survey"}]}],
         "code": {"coding": [
-            {"system": "http://snomed.info/sct", "code": "225908003", "display": "Pain assessment"},
+            {"system": "http://snomed.info/sct", "code": "225908003", "display": "Pain score"},
             {"system": "http://loinc.org", "code": "72514-3", "display": "Pain severity - 0-10 verbal numeric rating [Score] - Reported"},
         ]},
         "subject": {"reference": f"urn:uuid:{patient_id}"},
