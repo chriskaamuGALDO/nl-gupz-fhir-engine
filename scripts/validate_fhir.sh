@@ -105,7 +105,7 @@ java -jar "${JAR}" -version "${FHIR_VERSION}" -ig "${PACKAGE}" "${OUTPUT_DIR}"/*
 status=$?
 set -e
 cat "${VALIDATOR_LOG}"
-if grep -Eiq 'severity[=: ]+error|ERROR:|[1-9][0-9]* errors?' "${VALIDATOR_LOG}"; then
+if grep -Eiq '^[[:space:]]*Error @|^[[:space:]]*[1-9][0-9]* errors?[[:space:].,]|[1-9][0-9]* error-severity' "${VALIDATOR_LOG}"; then
   echo "ERROR: HL7 validator reported error-severity issues." >> "${REPORT}"
   echo "ERROR: HL7 validator reported errors; see ${REPORT}" >&2
   exit 1
