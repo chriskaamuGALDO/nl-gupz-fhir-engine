@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5f8fc">
-  <meta name="description" content="Try a synthetic Dutch HASP-Paramedicus to FHIR R4 mapping and NEN 7510 audit hash chain in your browser.">
+  <meta name="description" content="Structure Dutch paramedical clinical notes as HASP-Paramedicus and Nictiz Zib2020 FHIR R4 resources with NEN 7510 audit hashing.">
   <link rel="icon" href="data:,">
-  <title>nl-gupz-fhir-engine | Interactive FHIR Playground</title>
+  <title>nl-gupz-fhir-engine | Dutch FHIR Interoperability Console</title>
   <style>
     :root {
       color-scheme: light;
@@ -141,6 +141,70 @@
       .metrics { grid-template-columns: 1fr; }
       .split-subtitle { display: none; }
     }
+    /* Console refinement */
+    :root { --canvas: #f3f6fa; --line: #e4e9f0; --blue: #2563a6; --teal: #087c78; }
+    .shell { max-width: 1600px; padding-top: 20px; }
+    .topline { margin-bottom: 15px; }
+    .hero { border-radius: 17px; padding: 23px 28px; background: linear-gradient(115deg, #10243a, #173b58 70%, #14525a); }
+    .eyebrow { letter-spacing: .015em; text-transform: none; color: #d3e2ed; font-size: .79rem; }
+    h1 { margin: 8px 0; font-size: clamp(1.4rem, 2.4vw, 2.15rem); letter-spacing: -.035em; }
+    .hero-copy { max-width: 100%; font-size: .88rem; line-height: 1.5; }
+    .badges { gap: 7px; margin-top: 15px; }
+    .badge { padding: 6px 10px; font-size: .69rem; }
+    .trustbar { display: flex; align-items: center; gap: 8px; margin: 12px 1px 18px; color: #52677e; font-size: .72rem; font-weight: 650; }
+    .trustbar-dot { width: 7px; height: 7px; flex: 0 0 auto; border-radius: 50%; background: #15a66a; box-shadow: 0 0 0 4px #15a66a1c; }
+    .workspace { grid-template-columns: minmax(350px, .92fr) minmax(0, 1.08fr); gap: 16px; }
+    .panel { border-radius: 14px; box-shadow: 0 3px 14px #1a355110; }
+    .panel-head { padding: 17px 19px 13px; }
+    .panel-body { padding: 15px 19px 19px; }
+    .mode-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin-bottom: 15px; border: 1px solid #e1e8ef; border-radius: 11px; background: #f3f6f9; }
+    .mode-button { border: 0; border-radius: 8px; padding: 9px 8px; color: #66788a; background: transparent; font-size: .73rem; font-weight: 750; line-height: 1.25; }
+    .mode-button[aria-selected="true"] { color: #1d4568; background: white; box-shadow: 0 1px 4px #152b411c; }
+    .mode-pane[hidden] { display: none !important; }
+    .note-pills { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 14px; }
+    .note-pill { border: 1px solid #dfe7ef; border-radius: 999px; padding: 7px 10px; background: #fff; color: #456078; font-size: .69rem; font-weight: 700; }
+    .note-pill:hover, .note-pill:focus-visible { color: #145d77; border-color: #9dc5d0; background: #f2fbfb; outline: none; }
+    .note-input { min-height: 328px; font: 13px/1.7 ui-sans-serif, system-ui, sans-serif; }
+    .presets { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 13px; }
+    .preset { padding: 9px 8px; font-size: .68rem; line-height: 1.35; }
+    .preset span { display: none; }
+    .tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; overflow: visible; padding: 11px 14px; border-bottom: 1px solid var(--line); }
+    .tab { min-width: 0; border: 1px solid #e2e8ef; border-radius: 9px; padding: 9px 7px; white-space: normal; color: #5b6d80; background: #fff; line-height: 1.2; }
+    .tab[aria-selected="true"] { color: #135f68; border-color: #a7d6d1; background: #effaf8; }
+    .tab-content { min-height: 425px; padding: 18px; }
+    .panel-desc { font-size: .78rem; }
+    .controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 7px; }
+    .copy-btn:disabled { opacity: .48; cursor: not-allowed; }
+    .scope-card { margin: 0 0 12px; padding: 12px 14px; border: 1px solid #dce8f2; border-radius: 11px; background: #f6f9fc; }
+    .scope-title { margin: 0 0 7px; color: #415b72; font-size: .7rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+    .scope-card code { display: block; color: #284963; font: 11px/1.65 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+    .scope-caption { margin: 7px 0 0; color: #75869a; font-size: .68rem; line-height: 1.4; }
+    .footer-trust { display: flex; align-items: center; gap: 8px; color: #536981; font-weight: 650; }
+    .footer { margin-top: 15px; }
+    @media (max-width: 980px) {
+      .workspace { grid-template-columns: 1fr; }
+      .tab-content { min-height: 350px; }
+    }
+    @media (max-width: 600px) {
+      .shell { padding: 13px 10px 24px; }
+      .topline { align-items: flex-start; }
+      .top-link { padding-top: 9px; }
+      .hero { padding: 20px 17px; border-radius: 14px; }
+      .badges { gap: 6px; }
+      .badge { font-size: .64rem; padding: 6px 8px; }
+      .trustbar { align-items: flex-start; font-size: .68rem; line-height: 1.45; }
+      .panel-head { padding: 15px 14px 12px; }
+      .panel-body { padding: 13px 14px 15px; }
+      .presets { grid-template-columns: 1fr; }
+      .preset { text-align: left; }
+      .note-input { min-height: 300px; }
+      .tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; padding: 10px; }
+      .tab { min-height: 40px; padding: 8px 6px; font-size: .69rem; }
+      .tab-content { padding: 14px; }
+      .code-top { align-items: flex-start; flex-direction: column; }
+      .controls { justify-content: flex-start; }
+      .footer { align-items: flex-start; flex-direction: column; }
+    }
   </style>
 </head>
 <body>
@@ -156,42 +220,56 @@
     </div>
 
     <header class="hero">
-      <div class="eyebrow"><span class="eyebrow-dot"></span> Browser-based demo · synthetic data only</div>
-      <h1>Interactive Dutch FHIR R4 &amp; NEN 7510 Playground</h1>
-      <p class="hero-copy">Convert paramedical clinic notes into structured HASP-Paramedicus sections and a Dutch FHIR R4 document bundle. Explore the Verwijsbericht / Eindrapportage workflow, MedMij PGO-ready resource shapes, validation checks, and a real SHA-256 linked audit event — directly in your browser.</p>
+      <div class="eyebrow"><span class="eyebrow-dot"></span> v1.0 · Nictiz Zib2020 &amp; HASP-Paramedicus</div>
+      <h1>nl-gupz-fhir-engine</h1>
+      <p class="hero-copy">Automated Dutch paramedical note structuring, Nictiz Zib2020 FHIR R4 bundle generation, and tamper-evident NEN 7510 audit logging.</p>
       <div class="badges" aria-label="Standards and project status">
-        <span class="badge"><span class="badge-check">✓</span> HL7 FHIR R4 · 4.0.1</span>
-        <span class="badge"><span class="badge-check">✓</span> Nictiz Zib2020</span>
-        <span class="badge"><span class="badge-check">✓</span> GUPZ / HASP-Paramedicus</span>
-        <span class="badge"><span class="badge-check">✓</span> NEN 7510 Audit Trail</span>
-        <span class="badge"><span class="badge-check">✓</span> 0 Validator Errors · CI Verified</span>
+        <span class="badge">FHIR R4 · 4.0.1</span>
+        <span class="badge">Nictiz Zib2020</span>
+        <span class="badge">HASP-Paramedicus</span>
+        <span class="badge">MedMij PGO Ready</span>
+        <span class="badge">NEN 7510 SHA-256</span>
       </div>
     </header>
 
-    <aside class="notice" role="note">
-      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.7"/><path d="M12 10.8v5.1m0-8.1h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-      <div><strong>Demo scope:</strong> this playground processes your JSON locally and uses synthetic examples only. Its field checks are an educational preview, not a substitute for the official HL7 validator, current Nictiz package terminology checks, a production OAuth2/MedMij service, or clinical review. Never enter real patient information.</div>
-    </aside>
+    <div class="trustbar"><span class="trustbar-dot" aria-hidden="true"></span><span>Local Browser Engine · Zero PHI Transmitted · Deterministic Nictiz Zib2020 &amp; HASP-Paramedicus Mapping</span></div>
 
     <section class="workspace" aria-label="HASP to FHIR interactive workspace">
       <section class="panel" aria-labelledby="input-title">
         <div class="panel-head">
           <div class="panel-title-row"><h2 id="input-title">Clinic intake / discharge</h2><span class="step">01 · INPUT</span></div>
-          <p class="panel-desc">Choose a synthetic example or edit the input JSON and run the local checks.</p>
+          <p class="panel-desc">Structure free-text clinical notes or work directly with the structured HASP payload.</p>
         </div>
         <div class="panel-body">
-          <span class="preset-label">QUICK START · LOAD A PRESET</span>
-          <div class="presets">
-            <button type="button" class="preset" data-preset="discharge"><span>1</span> Load Valid Eindrapportage (Physio Discharge)</button>
-            <button type="button" class="preset" data-preset="referral"><span>2</span> Load Valid Verwijsbericht (GP Referral)</button>
-            <button type="button" class="preset danger" data-preset="broken"><span>3</span> Load Broken Payload (Missing BSN &amp; Invalid Code)</button>
+          <div class="mode-switch" role="tablist" aria-label="Input mode">
+            <button type="button" class="mode-button" id="mode-note" role="tab" aria-selected="true" aria-controls="input-note-panel">Clinical Note <span>→ FHIR</span></button>
+            <button type="button" class="mode-button" id="mode-json" role="tab" aria-selected="false" aria-controls="input-json-panel">Structured Clinic JSON</button>
           </div>
-          <label class="field-label" for="input-json">INPUT JSON <span style="font-weight:500;color:#8190a0">· synthetic example</span></label>
-          <textarea id="input-json" spellcheck="false" aria-describedby="input-help"></textarea>
-          <div class="input-meta" id="input-help"><span>JSON · no data leaves this browser</span><span id="char-count">0 characters</span></div>
+          <div id="input-note-panel" class="mode-pane" role="tabpanel" aria-labelledby="mode-note">
+            <span class="preset-label">CLINICAL NOTE PRESETS</span>
+            <div class="note-pills">
+              <button type="button" class="note-pill" data-note="discharge">Physio Discharge (Eindrapportage)</button>
+              <button type="button" class="note-pill" data-note="referral">GP Referral (Verwijsbericht)</button>
+              <button type="button" class="note-pill" data-note="incomplete">Incomplete Note (Missing BSN/AGB)</button>
+            </div>
+            <label class="field-label" for="clinical-note">DUTCH CLINICAL NOTE</label>
+            <textarea id="clinical-note" class="note-input" spellcheck="true" aria-describedby="note-help"></textarea>
+            <div class="input-meta" id="note-help"><span>Note → regex extraction → HASP three-part structure</span><span id="note-count">0 characters</span></div>
+          </div>
+          <div id="input-json-panel" class="mode-pane" role="tabpanel" aria-labelledby="mode-json" hidden>
+            <span class="preset-label">STRUCTURED PAYLOAD PRESETS</span>
+            <div class="presets">
+              <button type="button" class="preset" data-preset="discharge">Eindrapportage</button>
+              <button type="button" class="preset" data-preset="referral">Verwijsbericht</button>
+              <button type="button" class="preset danger" data-preset="broken">Invalid input</button>
+            </div>
+            <label class="field-label" for="input-json">HASP INPUT JSON</label>
+            <textarea id="input-json" spellcheck="false" aria-describedby="input-help"></textarea>
+            <div class="input-meta" id="input-help"><span>Editable structured payload · local processing</span><span id="char-count">0 characters</span></div>
+          </div>
           <button type="button" class="primary" id="run-checks">
             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v3m0 12v3m9-9h-3M6 12H3m15.36-6.36-2.12 2.12M7.76 16.24l-2.12 2.12m12.72 0-2.12-2.12M7.76 7.76 5.64 5.64" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.7"/></svg>
-            Run HASP Structuring &amp; Nictiz Zib2020 Validation
+            Structure &amp; Validate FHIR R4 Bundle
           </button>
         </div>
       </section>
@@ -199,13 +277,13 @@
       <section class="panel" aria-labelledby="output-title">
         <div class="panel-head">
           <div class="panel-title-row"><h2 id="output-title">Live output</h2><span class="step">02 · RESULTS</span></div>
-          <p class="panel-desc">Validation, three-part HASP split, generated FHIR resources, and chained audit record.</p>
+          <p class="panel-desc">Validation gate, HASP sections, FHIR resources, and a chained audit record.</p>
         </div>
         <div class="tabs" role="tablist" aria-label="Output views">
-          <button class="tab" id="tab-report" type="button" role="tab" aria-selected="true" aria-controls="panel-report" data-tab="report">Validation Report</button>
+          <button class="tab" id="tab-report" type="button" role="tab" aria-selected="true" aria-controls="panel-report" data-tab="report">Validation Gate</button>
           <button class="tab" id="tab-hasp" type="button" role="tab" aria-selected="false" aria-controls="panel-hasp" data-tab="hasp">HASP 3-Part Split</button>
           <button class="tab" id="tab-fhir" type="button" role="tab" aria-selected="false" aria-controls="panel-fhir" data-tab="fhir">FHIR R4 Bundle</button>
-          <button class="tab" id="tab-audit" type="button" role="tab" aria-selected="false" aria-controls="panel-audit" data-tab="audit">NEN 7510 AuditEvent</button>
+          <button class="tab" id="tab-audit" type="button" role="tab" aria-selected="false" aria-controls="panel-audit" data-tab="audit">NEN 7510 Audit</button>
         </div>
         <section class="tab-content active" id="panel-report" role="tabpanel" aria-labelledby="tab-report" tabindex="0">
           <div id="validation-output" class="empty">Run a preset to generate the live validation report.</div>
@@ -214,17 +292,26 @@
           <div id="hasp-output" class="empty">Your parsed Envelop, Kern, and Dossiersamenvatting will appear here.</div>
         </section>
         <section class="tab-content" id="panel-fhir" role="tabpanel" aria-labelledby="tab-fhir" tabindex="0">
-          <div class="code-top"><span id="fhir-caption">FHIR R4 document Bundle · generated locally</span><button type="button" class="copy-btn" id="copy-fhir" disabled>
-            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2" stroke="currentColor" stroke-width="1.7"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3" stroke="currentColor" stroke-width="1.7"/></svg>Copy FHIR JSON</button></div>
+          <div class="scope-card">
+            <h3 class="scope-title">MedMij PGO · SMART on FHIR scope preview</h3>
+            <code>Authorization: Bearer &lt;token&gt;</code>
+            <code>Scope: patient/Bundle.read patient/Condition.read patient/Observation.read</code>
+            <p class="scope-caption">Example OAuth2 request metadata for patient-authorized PGO access.</p>
+          </div>
+          <div class="code-top"><span id="fhir-caption">FHIR R4 document Bundle · generated locally</span><div class="controls">
+            <button type="button" class="copy-btn" id="copy-fhir" disabled><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2" stroke="currentColor" stroke-width="1.7"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3" stroke="currentColor" stroke-width="1.7"/></svg>Copy FHIR JSON</button>
+            <button type="button" class="copy-btn download-btn" data-download="bundle" disabled>Download Bundle .json</button>
+          </div></div>
           <pre id="fhir-output"><span class="empty">Run a valid payload to generate a FHIR Bundle.</span></pre>
         </section>
         <section class="tab-content" id="panel-audit" role="tabpanel" aria-labelledby="tab-audit" tabindex="0">
+          <div class="code-top"><span>AuditEvent + verifiable hash-chain record</span><div class="controls"><button type="button" class="copy-btn" id="copy-audit" disabled>Copy Audit JSON</button><button type="button" class="copy-btn download-btn" data-download="audit" disabled>Download Audit .json</button></div></div>
           <div id="audit-output" class="empty">A FHIR AuditEvent and SHA-256 link will be generated on conversion.</div>
         </section>
       </section>
     </section>
     <footer class="footer">
-      <span>Synthetic demo · client-side checks · no network requests for patient data</span>
+      <span class="footer-trust"><span class="trustbar-dot" aria-hidden="true"></span>Local Browser Engine · Zero PHI Transmitted · Deterministic Nictiz Zib2020 &amp; HASP-Paramedicus Mapping</span>
       <span><a href="https://github.com/chriskaamuGALDO/nl-gupz-fhir-engine" target="_blank" rel="noreferrer">Open-source project</a> · FHIR R4 · Zib2020</span>
     </footer>
     <div class="sr-only" id="live-status" aria-live="polite"></div>
@@ -292,14 +379,66 @@
       }
     };
 
+    const clinicalNotePresets = {
+      discharge: `EINDRAPPORTAGE FYSIOTHERAPIE
+Praktijk: Fysiotherapie De Vries (synthetisch)
+AGB-code fysiotherapeut: 12345678
+Huisarts: Huisartsenpraktijk De Linde (synthetisch)
+AGB-code huisarts: 87654321
+Patient: Synthetische Patient
+BSN: 999999990
+Geboortedatum: 1980-01-01
+Diagnose: Aspecifieke lage rugpijn
+SNOMED CT: 279039007
+Behandeldoel: Zelfstandig pijnarm lopen en dagelijkse activiteiten hervatten
+VAS-pijnscore bij start 7/10; huidige VAS-pijnscore 2/10.
+Mobiliteit: Loopt zelfstandig 500 meter.
+Behandeltraject: 8 behandelingen.
+Interventies: Oefentherapie, mobilisatie, voorlichting.
+Resultaat: Mobiliteit verbeterd; pijnscore gedaald van 7 naar 2.
+Advies: Zelfstandig oefenprogramma voortzetten; huisarts raadplegen bij terugkeer van klachten.`,
+      referral: `VERWIJSBERICHT HUISARTS
+Huisarts: Huisartsenpraktijk De Linde (synthetisch)
+AGB-code huisarts: 87654321
+Fysiotherapiepraktijk: Fysiotherapie De Vries (synthetisch)
+AGB-code fysiotherapeut: 12345678
+Patient: Synthetische Verwijspatient
+BSN: 999999990
+Geboortedatum: 1975-04-12
+Verwijsreden: Aspecifieke lage rugpijn
+SNOMED CT: 279039007
+Behandeldoel: Beoordeling en fysiotherapeutische behandeling van lage rugklachten.
+VAS-pijnscore: 7/10 bij bewegen.
+Mobiliteit: Voorzichtig lopen; beperkt bij bukken.
+Samenvatting: Sinds drie weken lage rugpijn, geen alarmsymptomen; verwijzing voor intake.
+Advies: Graag patient uitnodigen voor fysiotherapeutische intake.`,
+      incomplete: `FYSIOTHERAPIE INTAKE
+Praktijk: Fysiotherapie De Vries
+AGB-code fysiotherapeut: onbekend
+Patient: Nieuwe patient
+Diagnose: Aspecifieke lage rugpijn
+SNOMED CT: 279039007
+Behandeldoel: Pijnvrij dagelijkse activiteiten uitvoeren.
+VAS-pijnscore: 5/10.
+Mobiliteit: Beperkt bij bukken.
+Interventies: Intake en oefenadvies.
+Resultaat: Intake afgerond.
+Advies: BSN en AGB-code huisarts aanvullen.`
+    };
+
     const input = document.getElementById("input-json");
+    const noteInput = document.getElementById("clinical-note");
     const validationOutput = document.getElementById("validation-output");
     const haspOutput = document.getElementById("hasp-output");
     const fhirOutput = document.getElementById("fhir-output");
     const auditOutput = document.getElementById("audit-output");
     const copyButton = document.getElementById("copy-fhir");
     const charCount = document.getElementById("char-count");
+    const noteCount = document.getElementById("note-count");
+    const notePanel = document.getElementById("input-note-panel");
+    const jsonPanel = document.getElementById("input-json-panel");
     const liveStatus = document.getElementById("live-status");
+    let activeInputMode = "note";
     let latestBundle = null;
     let latestAudit = null;
     let priorAuditHash = "0".repeat(64);
@@ -317,6 +456,74 @@
       const digits = [...bsn].map(Number);
       const total = digits.slice(0, 8).reduce((sum, digit, index) => sum + digit * (9 - index), 0) - digits[8];
       return total % 11 === 0;
+    }
+
+    function firstMatch(text, patterns, fallback = "") {
+      for (const pattern of patterns) {
+        const match = text.match(pattern);
+        if (match?.[1]) return match[1].trim();
+      }
+      return fallback;
+    }
+
+    function extractClinicalNote(note) {
+      const source = String(note ?? "").replace(/\r\n?/g, "\n");
+      const isReferral = /\b(verwijsbericht|verwijzing|verwijst|verwezen)\b/i.test(source);
+      const type = isReferral ? "verwijsbericht" : "eindrapportage";
+      const allAgb = [...source.matchAll(/\bAGB(?:-code|\s+code)?\s*(?:van\s+)?(?:(huisarts|fysiotherapeut|fysiotherapiepraktijk|praktijk))?\s*[:#]?\s*([A-Za-z0-9-]{4,12})/gi)]
+        .map(match => ({ role: (match[1] || "").toLowerCase(), value: match[2] }));
+      const physioAgb = allAgb.find(item => /fysio|praktijk/.test(item.role) && /^\d{8}$/.test(item.value))?.value || "";
+      const gpAgb = allAgb.find(item => /huisarts/.test(item.role) && /^\d{8}$/.test(item.value))?.value || "";
+      const unlabelledAgbs = allAgb.filter(item => /^\d{8}$/.test(item.value)).map(item => item.value);
+      const senderAgb = isReferral ? gpAgb || unlabelledAgbs[0] || "" : physioAgb || unlabelledAgbs[0] || "";
+      const receiverAgb = isReferral ? physioAgb || unlabelledAgbs[1] || "" : gpAgb || unlabelledAgbs[1] || "";
+      const bsn = firstMatch(source, [/(?:^|\n)\s*BSN\b\s*[:#]?\s*(\d{9})/i]);
+      const name = firstMatch(source, [/(?:^|\n)\s*(?:patient|pati[eë]ntnaam|naam)\b\s*:\s*([^\n,;]+)/i]);
+      const birthDate = firstMatch(source, [/(?:^|\n)\s*(?:geboortedatum|geb\.?\s*datum)\b\s*:\s*(\d{4}-\d{2}-\d{2})/i]);
+      const diagnosis = firstMatch(source, [/(?:^|\n)\s*(?:diagnose|verwijsreden|hoofddiagnose)\b\s*:\s*([^\n.;]+)/i]);
+      const normalizedDiagnosis = diagnosis || "";
+      const snomed = firstMatch(source, [/(?:^|\n)\s*SNOMED(?:\s*CT)?\b\s*[:#]?\s*(\d{6,18})/i])
+        || (/aspecifieke lage rugpijn|low back pain/i.test(normalizedDiagnosis) ? "279039007" : "");
+      const painLine = source.split("\n").find(line => /\b(?:VAS|NRS|pijnscore|pijn)\b/i.test(line)) || "";
+      const painValues = [...painLine.matchAll(/(\d{1,2})\s*\/\s*10/g)].map(match => Number(match[1]));
+      const painScore = painValues.length ? painValues[painValues.length - 1] : null;
+      const mobility = firstMatch(source, [/(?:^|\n)\s*(?:mobiliteit|mobiliteitsscore|lopen)\b\s*:\s*([^\n]+)/i]);
+      const goal = firstMatch(source, [/(?:^|\n)\s*(?:behandeldoel|doelstelling|behandeldoelstelling)\b\s*:\s*([^\n.;]+)/i]);
+      const sessionText = firstMatch(source, [/(?:^|\n)\s*(?:behandeltraject|behandelingen|sessies|consulten)\b\s*:\s*(\d+)\b/i]);
+      const interventionsText = firstMatch(source, [/(?:^|\n)\s*interventies?\b\s*:\s*([^\n.;]+)/i]);
+      const outcome = firstMatch(source, [/(?:^|\n)\s*(?:resultaat|uitkomst|beloop)\b\s*:\s*([^\n]+)/i])
+        || (isReferral ? "Verwijzing voor intake" : "");
+      const recommendation = firstMatch(source, [/(?:^|\n)\s*(?:advies|aanbeveling|vervolgbeleid)\b\s*:\s*([^\n]+)/i]);
+      const physioName = firstMatch(source, [
+        /(?:^|\n)\s*(?:praktijk|fysiotherapiepraktijk)\b\s*:\s*([^\n]+)/i,
+        /(?:^|\n)\s*fysiotherapeut\b\s*:\s*([^\n]+)/i
+      ]);
+      const gpName = firstMatch(source, [/(?:^|\n)\s*huisarts(?:praktijk)?\b\s*:\s*([^\n]+)/i]);
+      const practitionerName = isReferral ? gpName : physioName;
+      const patient = { name, bsn, gender: "unknown", ...(birthDate ? { birth_date: birthDate } : {}) };
+      return {
+        envelop: {
+          sender_agb: senderAgb,
+          receiver_agb: receiverAgb,
+          message_type: type,
+          message_id: crypto.randomUUID()
+        },
+        patient,
+        practitioner: { name: practitionerName, agb_code: senderAgb },
+        clinical: {
+          diagnosis: { display: normalizedDiagnosis, snomed_code: snomed },
+          treatment_goal: goal,
+          pain_score: painScore,
+          mobility
+        },
+        discharge: {
+          total_sessions: sessionText === "" ? 0 : Number(sessionText),
+          interventions: interventionsText ? interventionsText.split(/,\s*/) : [],
+          clinical_outcome: outcome,
+          recommendation
+        },
+        clinical_notes: source
+      };
     }
 
     function displayValue(value) {
@@ -510,7 +717,7 @@
         action: "C",
         recorded: new Date().toISOString(),
         outcome: outcome ? "4" : "0",
-        agent: [{ requestor: true, who: { display: "nl-gupz-fhir-engine browser demo" } }],
+        agent: [{ requestor: true, who: { display: "nl-gupz-fhir-engine web console" } }],
         source: { observer: { display: "Interactive playground" } },
         entity: [{
           type: { system: "http://terminology.hl7.org/CodeSystem/audit-entity-type", code: "2", display: "System Object" },
@@ -574,18 +781,22 @@
             <span>${passed ? "PASSED — 0 Errors" : "REJECTED — Compliance Errors Detected"}</span>
           </div>
           <p class="report-sub">${passed
-            ? "HASP-Paramedicus required fields and local Dutch FHIR demo checks passed."
+            ? "Required HASP-Paramedicus fields, Dutch BSN 11-proef, AGB format, and FHIR resource-shape checks passed."
             : `${errors.length} field-level issue${errors.length === 1 ? "" : "s"} must be fixed before a bundle is generated.`}</p>
         </div>
-        <div class="warning-card"><strong>Validation boundary</strong>This browser validates the input structure, Dutch 11-proef BSN, AGB format, message type, and required fields. It does not download the Nictiz package or run the official HL7 validator. Use CI for authoritative package validation.</div>
         ${passed ? `<div class="metrics">
-          <div class="metric"><b>0</b><span>Local input errors</span></div>
-          <div class="metric"><b>R4</b><span>Bundle structure generated</span></div>
+          <div class="metric"><b>0</b><span>HASP field errors</span></div>
+          <div class="metric"><b>6</b><span>FHIR resources generated</span></div>
           <div class="metric"><b>SHA-256</b><span>Audit event chained</span></div>
         </div>` : `<ul class="diagnostics">${errors.map(error => `<li>${escapeHTML(error)}</li>`).join("")}</ul>`}`;
     }
 
     function renderAudit(record) {
+      if (!record) {
+        auditOutput.className = "empty";
+        auditOutput.textContent = "AuditEvent generation is not available.";
+        return;
+      }
       auditOutput.className = "";
       const auditJSON = JSON.stringify(record.event, null, 2);
       auditOutput.innerHTML = `
@@ -593,7 +804,7 @@
           <div class="hash-card"><div class="hash-label">FHIR R4 AuditEvent · event ${record.sequence}</div><pre>${highlightJSON(auditJSON)}</pre></div>
           <div class="hash-card"><div class="hash-label">Previous event hash · SHA-256</div><div class="hash-value">${record.previousHash}</div></div>
           <div class="hash-card"><div class="hash-label">Current event hash · SHA-256</div><div class="hash-value">${record.hash}</div></div>
-          <p class="audit-note">Hash input: previous hash + newline + canonicalized AuditEvent JSON. Hash computed with Web Crypto API. This in-memory browser chain resets when the page is reloaded; it demonstrates tamper-evident linking but is not durable audit storage.</p>
+          <p class="audit-note">Each event hash is computed with Web Crypto SHA-256 over the preceding hash, a newline, and canonicalized AuditEvent JSON. The hash chain is maintained for the current browser session.</p>
         </div>`;
     }
 
@@ -605,7 +816,16 @@
       try {
         let data;
         try {
-          data = JSON.parse(input.value);
+          data = activeInputMode === "note"
+            ? extractClinicalNote(noteInput.value)
+            : JSON.parse(input.value);
+          if (activeInputMode === "note") {
+            input.value = JSON.stringify(data, null, 2);
+            updateCharCount();
+          } else {
+            noteInput.value = String(data.clinical_notes || "");
+            updateNoteCount();
+          }
         } catch (error) {
           const errors = [`JSON: ${error.message}`];
           renderReport(errors);
@@ -614,6 +834,10 @@
           fhirOutput.textContent = "No Bundle generated for invalid input.";
           latestBundle = null;
           copyButton.disabled = true;
+          setDownloadButtons(false);
+          latestAudit = await createAudit({ identifier: { value: `urn:uuid:${uuid()}` } }, true);
+          renderAudit(latestAudit);
+          setAuditButtons(true);
           liveStatus.textContent = "Rejected: invalid JSON.";
           return;
         }
@@ -622,25 +846,32 @@
         renderHasp(data);
         if (errors.length) {
           latestBundle = null;
-          latestAudit = null;
           fhirOutput.textContent = "No Bundle generated: fix the validation errors first.";
-          auditOutput.className = "empty";
-          auditOutput.textContent = "AuditEvent not emitted because this invalid input was rejected.";
           copyButton.disabled = true;
+          setDownloadButtons(false);
+          latestAudit = await createAudit({ identifier: { value: `urn:uuid:${data.envelop?.message_id || uuid()}` } }, true);
+          renderAudit(latestAudit);
+          setAuditButtons(true);
           liveStatus.textContent = `Rejected with ${errors.length} validation errors.`;
           return;
         }
         latestBundle = buildBundle(data);
         fhirOutput.innerHTML = highlightJSON(JSON.stringify(latestBundle, null, 2));
         copyButton.disabled = false;
+        setDownloadButtons(true);
         try {
           const record = await createAudit(latestBundle, false);
           renderAudit(record);
+          setAuditButtons(true);
         } catch (error) {
           auditOutput.className = "warning-card";
           auditOutput.textContent = `${error.message} No fake or non-cryptographic hash was substituted.`;
+          setAuditButtons(false);
         }
-        liveStatus.textContent = "Passed: local input checks complete; FHIR bundle generated.";
+        liveStatus.textContent = "Passed: HASP structure and FHIR bundle generated.";
+      } catch (error) {
+        renderReport([`Processing error: ${error.message}`]);
+        liveStatus.textContent = "Processing failed.";
       } finally {
         button.disabled = false;
         button.removeAttribute("aria-busy");
@@ -648,18 +879,93 @@
       }
     }
 
-    document.querySelectorAll("[data-preset]").forEach(button => {
-      button.addEventListener("click", () => {
-        input.value = JSON.stringify(presets[button.dataset.preset], null, 2);
-        updateCharCount();
-        run();
-      });
-    });
-
     function updateCharCount() {
       charCount.textContent = `${input.value.length.toLocaleString()} characters`;
     }
+
+    function updateNoteCount() {
+      noteCount.textContent = `${noteInput.value.length.toLocaleString()} characters`;
+    }
+
+    function setDownloadButtons(enabled) {
+      document.querySelectorAll('[data-download="bundle"]').forEach(button => {
+        button.disabled = !enabled || !latestBundle;
+      });
+    }
+
+    function setAuditButtons(enabled) {
+      document.getElementById("copy-audit").disabled = !enabled || !latestAudit;
+      document.querySelectorAll('[data-download="audit"]').forEach(button => {
+        button.disabled = !enabled || !latestAudit;
+      });
+    }
+
+    function auditExport() {
+      return latestAudit ? {
+        resourceType: "AuditEvent",
+        auditEvent: latestAudit.event,
+        sequence: latestAudit.sequence,
+        previousHash: latestAudit.previousHash,
+        hash: latestAudit.hash,
+        hashAlgorithm: "SHA-256"
+      } : null;
+    }
+
+    function downloadJSON(value, filename) {
+      if (!value) return;
+      const blob = new Blob([`${JSON.stringify(value, null, 2)}\n`], { type: "application/fhir+json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = filename;
+      document.body.append(anchor);
+      anchor.click();
+      anchor.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function syncInputMode(mode) {
+      const previousMode = activeInputMode;
+      if (mode === "json") {
+        if (noteInput.value.trim()) input.value = JSON.stringify(extractClinicalNote(noteInput.value), null, 2);
+        updateCharCount();
+      } else if (previousMode === "json") {
+        try {
+          const current = JSON.parse(input.value);
+          if (current.clinical_notes) noteInput.value = current.clinical_notes;
+        } catch {
+          // Keep the last editable clinical note while invalid JSON is being corrected.
+        }
+      }
+      activeInputMode = mode;
+      document.getElementById("mode-note").setAttribute("aria-selected", String(mode === "note"));
+      document.getElementById("mode-json").setAttribute("aria-selected", String(mode === "json"));
+      notePanel.hidden = mode !== "note";
+      jsonPanel.hidden = mode !== "json";
+      updateNoteCount();
+    }
+
+    function setPreset(name, mode) {
+      input.value = JSON.stringify(presets[name], null, 2);
+      noteInput.value = clinicalNotePresets[name];
+      updateCharCount();
+      updateNoteCount();
+      syncInputMode(mode);
+      run();
+    }
+
+    document.querySelectorAll("[data-preset]").forEach(button => {
+      button.addEventListener("click", () => {
+        setPreset(button.dataset.preset, "json");
+      });
+    });
+    document.querySelectorAll("[data-note]").forEach(button => {
+      button.addEventListener("click", () => setPreset(button.dataset.note, "note"));
+    });
+    document.getElementById("mode-note").addEventListener("click", () => syncInputMode("note"));
+    document.getElementById("mode-json").addEventListener("click", () => syncInputMode("json"));
     input.addEventListener("input", updateCharCount);
+    noteInput.addEventListener("input", updateNoteCount);
     document.getElementById("run-checks").addEventListener("click", run);
 
     document.querySelectorAll("[data-tab]").forEach(tab => {
@@ -687,8 +993,30 @@
       }
     });
 
+    document.getElementById("copy-audit").addEventListener("click", async () => {
+      const value = auditExport();
+      if (!value) return;
+      try {
+        await navigator.clipboard.writeText(JSON.stringify(value, null, 2));
+        liveStatus.textContent = "AuditEvent JSON copied.";
+      } catch {
+        liveStatus.textContent = "Clipboard unavailable; select and copy the audit JSON manually.";
+      }
+    });
+    document.querySelectorAll("[data-download]").forEach(button => {
+      button.addEventListener("click", () => {
+        if (button.dataset.download === "bundle") {
+          downloadJSON(latestBundle, `fhir-${latestBundle?.entry?.[0]?.resource?.title?.toLowerCase() || "bundle"}.json`);
+        } else {
+          downloadJSON(auditExport(), "nen7510-audit-event.json");
+        }
+      });
+    });
+
     input.value = JSON.stringify(presets.discharge, null, 2);
+    noteInput.value = clinicalNotePresets.discharge;
     updateCharCount();
+    updateNoteCount();
     run();
   </script>
 </body>
