@@ -79,10 +79,8 @@ def build_bundle(document: HaspDocument) -> dict[str, Any]:
             {"system": "http://snomed.info/sct", "code": "410605003", "display": "Confirmed present"},
         ]},
         "category": [{"coding": [{"system": "http://snomed.info/sct", "code": "409586006", "display": "Complaint"}]}],
-        "code": {"coding": [
-            {"system": "http://snomed.info/sct", "code": str(diagnosis["snomed_code"]), "display": diagnosis["display"]},
-        ], "text": diagnosis["display"]},
         "subject": {"reference": f"urn:uuid:{patient_id}"},
+        "note": [{"text": f"{diagnosis['display']} (source SNOMED CT: {diagnosis['snomed_code']})"}],
     }
     observation_resource = {
         "resourceType": "Observation",

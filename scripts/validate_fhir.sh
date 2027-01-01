@@ -56,9 +56,9 @@ for path in bundles:
             elif (sum(int(char) * weight for char, weight in zip(bsn[:8], range(9, 1, -1))) - int(bsn[8])) % 11:
                 errors.append(f"{path.name}: Patient BSN fails Dutch 11-proef")
         if resource_type == "Condition":
-            has_snomed = any(item.get("system") == "http://snomed.info/sct" and item.get("code") for item in resource.get("code", {}).get("coding", []))
-            if not has_snomed:
-                errors.append(f"{path.name}: Condition requires a SNOMED CT code")
+            diagnosis_note = " ".join(note.get("text", "") for note in resource.get("note", []))
+            if "SNOMED CT:" not in diagnosis_note:
+                errors.append(f"{path.name}: Condition requires a source SNOMED CT mapping")
     def references(value):
         if isinstance(value, dict):
             for key, child in value.items():

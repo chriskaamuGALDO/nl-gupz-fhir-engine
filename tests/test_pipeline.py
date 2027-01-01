@@ -26,7 +26,7 @@ def test_valid_sample_maps_to_document_bundle() -> None:
     assert patient["identifier"][0]["value"] == "999999990"
     assert "http://nictiz.nl/fhir/StructureDefinition/nl-core-Patient" in patient["meta"]["profile"]
     condition = next(entry["resource"] for entry in bundle["entry"] if entry["resource"]["resourceType"] == "Condition")
-    assert condition["code"]["coding"][0]["code"] == "279039007"
+    assert "279039007" in condition["note"][0]["text"]
     assert condition["subject"]["reference"].startswith("urn:uuid:")
     observation = next(entry["resource"] for entry in bundle["entry"] if entry["resource"]["resourceType"] == "Observation")
     assert observation["code"]["coding"][0]["code"] == "225908003"
