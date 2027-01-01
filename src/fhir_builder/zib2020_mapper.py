@@ -81,7 +81,6 @@ def build_bundle(document: HaspDocument) -> dict[str, Any]:
         "category": [{"coding": [{"system": "http://snomed.info/sct", "code": "409586006", "display": "Complaint"}]}],
         "code": {"coding": [
             {"system": "http://snomed.info/sct", "code": str(diagnosis["snomed_code"]), "display": diagnosis["display"]},
-            {"system": "http://hl7.org/fhir/sid/icpc-1-nl", "code": "L03", "display": "Low back symptom"},
         ], "text": diagnosis["display"]},
         "subject": {"reference": f"urn:uuid:{patient_id}"},
     }
