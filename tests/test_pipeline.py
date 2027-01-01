@@ -27,6 +27,9 @@ def test_valid_sample_maps_to_document_bundle() -> None:
     assert "http://nictiz.nl/fhir/StructureDefinition/nl-core-Patient" in patient["meta"]["profile"]
     condition = next(entry["resource"] for entry in bundle["entry"] if entry["resource"]["resourceType"] == "Condition")
     assert condition["code"]["coding"][0]["code"] == "279039007"
+    assert condition["subject"]["reference"].startswith("urn:uuid:")
+    observation = next(entry["resource"] for entry in bundle["entry"] if entry["resource"]["resourceType"] == "Observation")
+    assert observation["code"]["coding"][0]["code"] == "225908003"
 
 
 def test_invalid_sample_has_human_readable_rejection() -> None:

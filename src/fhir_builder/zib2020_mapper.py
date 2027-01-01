@@ -67,16 +67,23 @@ def build_bundle(document: HaspDocument) -> dict[str, Any]:
         "id": practitioner_role_id,
         "meta": {"profile": [PROFILE_PRACTITIONER_ROLE]},
         "identifier": [{"system": AGB_SYSTEM, "value": str(practitioner.get("agb_code", document.envelop["sender_agb"]))}],
-        "practitioner": {"reference": practitioner_ref},
+        "practitioner": {"reference": f"urn:uuid:{practitioner_id}"},
     }
     condition_resource = {
         "resourceType": "Condition",
         "id": condition_id,
         "meta": {"profile": [PROFILE_CONDITION]},
         "clinicalStatus": {"coding": [{"system": "http://terminology.hl7.org/CodeSystem/condition-clinical", "code": "active"}]},
-        "verificationStatus": {"coding": [{"system": "http://terminology.hl7.org/CodeSystem/condition-ver-status", "code": "confirmed"}]},
-        "code": {"coding": [{"system": "http://snomed.info/sct", "code": str(diagnosis["snomed_code"]), "display": diagnosis["display"]}], "text": diagnosis["display"]},
-        "subject": {"reference": patient_ref},
+        "verificationStatus": {"coding": [
+            {"system": "http://snomed.info/sct", "code": "410605003", "display": "aanwezigheid bevestigd"},
+            {"system": "http://terminology.hl7.org/CodeSystem/condition-ver-status", "code": "confirmed", "display": "Confirmed"},
+        ]},
+        "category": [{"coding": [{"system": "http://snomed.info/sct", "code": "282291009", "display": "Diagnosis interpretation"}]}],
+        "code": {"coding": [
+            {"system": "http://snomed.info/sct", "code": str(diagnosis["snomed_code"]), "display": diagnosis["display"]},
+            {"system": "http://hl7.org/fhir/sid/icd-10-nl", "code": "M54.5", "display": "Low back pain"},
+        ], "text": diagnosis["display"]},
+        "subject": {"reference": f"urn:uuid:{patient_id}"},
     }
     observation_resource = {
         "resourceType": "Observation",
@@ -84,10 +91,14 @@ def build_bundle(document: HaspDocument) -> dict[str, Any]:
         "meta": {"profile": [PROFILE_PAIN]},
         "status": "final",
         "category": [{"coding": [{"system": "http://terminology.hl7.org/CodeSystem/observation-category", "code": "survey"}]}],
-        "code": {"coding": [{"system": "http://loinc.org", "code": "72514-3", "display": "Pain severity"}]},
-        "subject": {"reference": patient_ref},
+        "code": {"coding": [
+            {"system": "http://snomed.info/sct", "code": "225908003", "display": "Pain assessment"},
+            {"system": "http://loinc.org", "code": "72514-3", "display": "Pain severity - 0-10 verbal numeric rating [Score] - Reported"},
+        ]},
+        "subject": {"reference": f"urn:uuid:{patient_id}"},
         "effectiveDateTime": now,
         "note": [{"text": str(kern.get("mobility") or "No mobility observation supplied")}],
+        "method": {"coding": [{"system": "urn:oid:2.16.840.1.113883.2.4.3.11.60.40.4.9.1", "code": "NRS", "display": "NRS"}]},
     }
     if kern["pain_score"] is None:
         observation_resource["dataAbsentReason"] = {
@@ -104,7 +115,7 @@ def build_bundle(document: HaspDocument) -> dict[str, Any]:
                 f"Diagnosis: {diagnosis['display']}. Treatment goal: {kern['treatment_goal']}. "
                 f"Pain score: {kern['pain_score']}. Mobility: {kern['mobility']}."
             ),
-            "entry": [{"reference": condition_ref}, {"reference": observation_ref}],
+            "entry": [{"reference": f"urn:uuid:{condition_id}"}, {"reference": f"urn:uuid:{observation_id}"}],
         },
         {
             "title": "Dossiersamenvatting",
@@ -120,10 +131,10 @@ def build_bundle(document: HaspDocument) -> dict[str, Any]:
         "id": composition_id,
         "meta": {"profile": [PROFILE_COMPOSITION]},
         "status": "final",
-        "type": {"coding": [{"system": "http://loinc.org", "code": "81218-0", "display": "Healthcare communication document"}]},
-        "subject": {"reference": patient_ref},
+        "type": {"coding": [{"system": "http://loinc.org", "code": "81218-0", "display": "Discharge summary - recommended C-CDA R2.1 sections"}]},
+        "subject": {"reference": f"urn:uuid:{patient_id}"},
         "date": now,
-        "author": [{"reference": practitioner_role_ref}],
+        "author": [{"reference": f"urn:uuid:{practitioner_role_id}"}],
         "title": "Eindrapportage" if is_discharge else "Verwijsbericht",
         "section": sections,
     }
